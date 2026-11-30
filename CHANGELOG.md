@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 (November 30, 2026)
 
 ### Tracks: `tracks=` and `plot_tracks()`
 
