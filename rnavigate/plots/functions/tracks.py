@@ -30,7 +30,11 @@ def _check_font(font: dict | None) -> dict:
 
 
 def _clip_span(start, end, mn, mx):
-    """Clip a span of nucleotides to the region, as edges, or None if outside."""
+    """Clip a span of nucleotides to the region, or None if outside.
+
+    Returns the span's edges: nucleotide i covers i - 0.5 to i + 0.5, so a span from
+    1 to 12 returns (0.5, 12.5).
+    """
     start, end = min(start, end), max(start, end)
     if end < mn or start > mx:
         return None
@@ -136,8 +140,7 @@ def plot_sequence_track(
         The bottom edge of the band, in the y units of `transform`.
     height : float
         The height of the band, in the y units of `transform`. Letters sit on the
-        band's bottom edge. A negative height draws the band down from `offset`, with
-        letters hanging from it.
+        band's bottom edge.
     region : list of 2 int, defaults to "all"
         Start and end positions of the region to plot. If "all", plot the entire
         sequence.
@@ -168,7 +171,6 @@ def plot_sequence_track(
             **{"family": "monospace", "style": "normal", "weight": "bold", "size": "4"}
             | font
         )
-        verticalalignment = "bottom" if height >= 0 else "top"
         for i, nt in enumerate(sequence):
             ax.text(
                 i + mn,
@@ -177,7 +179,7 @@ def plot_sequence_track(
                 fontproperties=font_prop,
                 color=styles.get_nt_color(nt),
                 horizontalalignment="center",
-                verticalalignment=verticalalignment,
+                verticalalignment="bottom",
                 transform=transform,
             )
     if style == "bars":
@@ -315,12 +317,11 @@ def plot_annotation_bars(
     def plot_span(start, end):
         span = _clip_span(start, end, mn, mx)
         if span is not None:
-            ax.axvspan(span[0] - 0.5, span[1] + 0.5, fc=color, ec="none", alpha=0.1)
+            ax.axvspan(*span, fc=color, ec="none", alpha=0.1)
 
     def plot_site(site):
-        span = _clip_span(site, site, mn, mx)
-        if span is not None:
-            ax.axvline(span[0] + 0.5, color=color, ls=":")
+        if mn <= site <= mx:
+            ax.axvline(site, color=color, ls=":")
 
     a_type = annotation.annotation_type
     if a_type in ("spans", "primers"):

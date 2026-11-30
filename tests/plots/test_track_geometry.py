@@ -3,13 +3,14 @@
 Each case draws a plot that uses the track primitives and records every artist's
 geometry in display coordinates (pixels at the figure's dpi), with text strings,
 font sizes, and y-tick labels. The snapshot was recorded from the code before the
-primitives moved to the band form, so a match means the same artists are drawn at
-the same positions.
+primitives moved to the band form (commit 1f0e81c), with two intended changes
+applied there first: bar-mode annotation spans cover each nucleotide i from
+i - 0.5 to i + 0.5 (they were 0.5 nt wider on each side), and the alignment's
+second sequence sits on the bottom edge of its row (it hung from the band's top
+edge). A match means every other artist is drawn exactly where it was.
 
-The snapshot goes stale when a later ticket changes track geometry on purpose. To
-record a new one, run this file as a script:
-
-    python tests/plots/test_track_geometry.py
+The snapshot goes stale when a later ticket changes track geometry on purpose.
+`record_snapshot()` writes a new one from the current code.
 """
 
 from __future__ import annotations
@@ -222,15 +223,11 @@ def test_track_geometry_matches_snapshot(case):
             assert got == want, f"axes {ax_index}, artist {index}"
 
 
-def _record_snapshot():
+def record_snapshot():
+    """Draw every case and write its geometry to the snapshot file."""
     geometry = {}
     for name, make_plot in CASES.items():
         geometry[name] = track_geometry(make_plot())
         plt.close("all")
     with gzip.open(SNAPSHOT, "wt") as snapshot_file:
         json.dump(geometry, snapshot_file)
-    print(f"wrote {SNAPSHOT}")
-
-
-if __name__ == "__main__":
-    _record_snapshot()

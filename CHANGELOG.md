@@ -6,8 +6,8 @@
   band of a given transform: `transform`, `offset`, and `height` replace `yvalue`,
   `ytrans`, `top`, and `bottom`. There are no wrappers for the old signatures
   - `plot_sequence_track(ax, sequence, transform, offset, height, region="all",
-    font=None)`; `verticalalignment` is gone (a negative `height` hangs the letters
-    from `offset`)
+    font=None)`; `verticalalignment` is gone: letters always sit on the band's
+    bottom edge
   - `plot_domain_track(ax, spans, transform, offset, height, region="all",
     font=None)`; domain names default to 9 pt
   - `plot_annotation_track(ax, annotation, transform, offset, height, region="all")`;
@@ -21,6 +21,11 @@
   to `plot_sequence_track()` and `plot_domain_track()`
 - an invalid `annotation_mode` / `annotations_mode` with annotations now raises
   `ValueError` instead of `AssertionError`
+- fixes bar-mode annotation spans (`annotation_mode="bar"`, `annotations_mode="bar"`)
+  covering an extra 0.5 nt on each side: a span from 1 to 12 now covers 0.5 to 12.5
+- (BEHAVIOR CHANGE) the second sequence in `plot_alignment()` and
+  `plot_arcs_compare()` sits on the bottom edge of its row rather than hanging from
+  the top edge
 
 ## 1.1.5 (October 8, 2026)
 

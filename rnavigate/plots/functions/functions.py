@@ -158,9 +158,10 @@ def plot_sequence_alignment(
 ) -> None:
     """Plot a sequence alignment into a band along the x-axis of a plot.
 
-    The first sequence sits on the band's bottom edge, with its nucleotide numbers
-    below it. The second sequence hangs from the band's top edge, with its nucleotide
-    numbers above it. Matching positions are shaded grey between them.
+    The band holds three equal rows. The first sequence fills the bottom row, with its
+    nucleotide numbers below the band. The second sequence fills the top row, with its
+    nucleotide numbers above the band. Matching positions are shaded grey in the
+    middle row.
 
     Parameters
     ----------
@@ -187,7 +188,9 @@ def plot_sequence_alignment(
     sequence_height = height / 3
     top = offset + height
     plots.plot_sequence_track(ax, al1, transform, offset, sequence_height)
-    plots.plot_sequence_track(ax, al2, transform, top, -sequence_height)
+    plots.plot_sequence_track(
+        ax, al2, transform, top - sequence_height, sequence_height
+    )
 
     def to_data(y):
         display_y = transform.transform((0, y))
