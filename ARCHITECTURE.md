@@ -64,6 +64,7 @@ tests/                       # pytest test suite
 │   ├── test_track_stack.py     # TrackStack model: bands, shorthand, grouped
 │   ├── test_tracks_plot.py     # plot_tracks / plots.Tracks
 │   ├── test_skyline_tracks.py  # plot_skyline(tracks=, group_by=)
+│   ├── test_circle_tracks.py   # plot_circle annotation tracks, draw_circular
 │   ├── track_helpers.py        # Shared helpers for finding and measuring track artists
 │   └── track_geometry_snapshot.json.gz  # Snapshot for test_track_geometry.py
 └── analysis/
@@ -387,7 +388,7 @@ left of the widest bracketed label, each with its group label to its left.
 | Class | File | Description |
 |-------|------|-------------|
 | `AP` | `arc.py` | Arc plot: semi-circular arcs (or flat-top pill shapes) connect *i/j* nucleotide interactions above/below a track stack drawn up from y = 0 in inches; top-panel artists are lifted by the stack height. |
-| `Circle` | `circle.py` | Nucleotide positions arranged in a circular layout: *i/j* interactions as chords, annotations as ring segments. |
+| `Circle` | `circle.py` | Nucleotide positions arranged in a circular layout: *i/j* interactions as chords, with a track stack outside the ring (`TrackStack.draw_circular`), 1/16 in per unit radially. `set_figure_size` sets the radial limits from the stack and its 1-unit spaces; the outer spine, outward tick marks, and nucleotide numbers sit beyond the stack. |
 | `SS` | `ss.py` | Secondary structure diagram using pre-computed 2D coordinates. |
 | `Skyline` | `skyline.py` | Per-nucleotide skyline (step-bar) chart, every sample's lines overlaid on one axes. `plot_data` draws one sample's lines; `plot_tracks`, called once after, draws every sample's tracks as one `TrackStack.grouped` stack down from the axes' bottom edge, with the nucleotide axis below it. |
 | `Profile` | `profile.py` | Per-nucleotide bar chart, with a track stack drawn down from the axes' bottom edge in inches; the nucleotide axis sits below the stack. |
@@ -411,7 +412,9 @@ Low-level, stateless functions that draw onto a given `matplotlib.Axes`. Organiz
   - `track_transform(ax, y, coords="data" | "axes", unit="inch" | "data")` builds those transforms: x in data units, y measured from an origin (a data value or an axes fraction) in inches or data units. It is live: it follows later changes to the axes limits and figure size.
   - `plot_annotation_bars(ax, annotation, region)` draws bar-mode annotations (shaded spans, dotted site lines) over the data area. It is not a track.
 - `ss.py`: secondary structure elements — nucleotide scatter, base-pair lines, interaction lines, annotation highlights.
-- `circle.py`: circular layout elements — chord arcs, ring annotations.
+- `circle.py`: circular layout elements — chord arcs (`plot_interactions_circle`) and circular track bands.
+  - `circle_track_transform(ax, ring_radius)` maps (theta, inches out from the ring) to display coordinates. It is a live affine transform composed with `ax.transData` (the data units per inch are read at draw time), so bands keep their radial size in inches when `rmax` or the figure size change, and paths still go through the polar projection, so bars and meshes follow the circle. The planned fallback, redrawing tracks in data units in `Circle.set_figure_size`, was not needed.
+  - `plot_annotation_track_circle(ax, seq_circle, annotation, transform, offset, height)` draws every annotation type as a circular annotation track; lines are sampled at least every degree so they follow the circle.
 
 ---
 

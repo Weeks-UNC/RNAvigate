@@ -1,8 +1,11 @@
 """Circle plot class."""
 
+from __future__ import annotations
+
 import numpy as np
 
 from rnavigate import data, plots
+from rnavigate.plots.track_stack import TRACK_HEIGHT_UNIT_IN, TrackStack
 
 
 class Circle(plots.Plot):
@@ -12,11 +15,15 @@ class Circle(plots.Plot):
     ----------
     num_samples : int
         Number of samples to plot.
+    track_labels : bool, defaults to True
+        Whether to draw track labels in the 5'/3' opening.
     **kwargs
         Keyword arguments passed to :class:`rnavigate.plots.Plot`.
 
     Attributes
     ----------
+    track_labels : bool
+        Whether to draw track labels in the 5'/3' opening.
     zorder : dict
         Dictionary of zorder values for each plot element.
     fig : matplotlib.figure.Figure
@@ -28,8 +35,11 @@ class Circle(plots.Plot):
         :meth:`rnavigate.plots.Circle.plot_data`.
     """
 
-    def __init__(self, num_samples, **kwargs):
+    def __init__(self, num_samples, track_labels=True, **kwargs):
         """Initialize Circle object."""
+        self.track_labels = track_labels
+        # per axes: (ring radius, radial limits as autoscaled before tracks, stack)
+        self._rings = {}
         try:
             kwargs["subplot_kw"].update({"projection": "polar"})
         except KeyError:
@@ -58,16 +68,24 @@ class Circle(plots.Plot):
     ):
         """Set figure size.
 
+        Axes are square. At the default (relative) size, each ring keeps its radius
+        and the axes grow by the track stack and its spaces. With `width_ax_in` or
+        `height_ax_in`, the axes include the stack and the ring shrinks to fit.
+        `rmax` and the margin for wide track labels are recomputed on every call.
+
         Parameters
         ----------
         height_ax_rel : float, defaults to 0.035
-            Height of axes relative to the y-axis limits.
+            Inches per data unit of the radius. The smaller of `height_ax_rel` and
+            `width_ax_rel` is used.
         width_ax_rel : float, defaults to 0.035
-            Width of axes relative to the x-axis limits.
-        width_ax_in : float, defaults to None (overridden by width_ax_rel)
-            Width of axes in inches.
-        height_ax_in : float, defaults to None (overridden by height_ax_rel)
-            Height of axes in inches.
+            Inches per data unit of the radius. The smaller of `height_ax_rel` and
+            `width_ax_rel` is used.
+        width_ax_in : float, defaults to None
+            Width (and height) of axes in inches. Overrides the relative sizes. If
+            both are given, the smaller is used.
+        height_ax_in : float, defaults to None
+            Height (and width) of axes in inches. Overrides the relative sizes.
         height_gap_in : float, defaults to 1
             Height of gap between axes in inches.
         width_gap_in : float, defaults to 1
@@ -80,19 +98,73 @@ class Circle(plots.Plot):
             Width of left margin in inches.
         right_in : float, defaults to 0.5
             Width of right margin in inches.
+
+        Raises
+        ------
+        ValueError
+            If `width_ax_in` or `height_ax_in` leaves no room for the ring inside
+            the track stack.
         """
+        if width_ax_in is None and height_ax_in is None:
+            radius_in = self._radius_in(
+                data_per_inch=1 / min(width_ax_rel, height_ax_rel)
+            )
+        else:
+            radius_in = min(
+                size for size in (width_ax_in, height_ax_in) if size is not None
+            )
+            radius_in /= 2
+        self._set_rmax(radius_in)
         super().set_figure_size(
-            height_ax_rel=height_ax_rel,
-            width_ax_rel=width_ax_rel,
-            width_ax_in=width_ax_in,
-            height_ax_in=height_ax_in,
+            width_ax_in=2 * radius_in,
+            height_ax_in=2 * radius_in,
             height_gap_in=height_gap_in,
             width_gap_in=width_gap_in,
             top_in=top_in,
             bottom_in=bottom_in,
-            left_in=left_in,
+            left_in=left_in + self._track_label_width_in(),
             right_in=right_in,
         )
+
+    def _stack_in(self, stack: TrackStack | None) -> float:
+        """Radial inches from the ring to the spine taken by a stack and its spaces."""
+        if stack is None:
+            return 0
+        return stack.circular_units * TRACK_HEIGHT_UNIT_IN
+
+    def _radius_in(self, data_per_inch: float) -> float:
+        """The axes radius in inches that keeps every ring at its default size.
+
+        Without tracks, the spine is where autoscaling put it; with tracks, it is
+        the stack and its spaces beyond the ring.
+        """
+        radii = [0.0]
+        for ring, (_, base_rmax), stack in self._rings.values():
+            if self._stack_in(stack):
+                radii.append(ring / data_per_inch + self._stack_in(stack))
+            else:
+                radii.append(base_rmax / data_per_inch)
+        return max(radii)
+
+    def _set_rmax(self, radius_in: float) -> None:
+        """Set each axes' radial limits so its stack fits between ring and spine.
+
+        Track artists are not part of the autoscaled limits: rmin and, without
+        tracks, rmax are as autoscaled before the tracks were drawn.
+        """
+        for ax, (ring, (base_rmin, base_rmax), stack) in self._rings.items():
+            stack_in = self._stack_in(stack)
+            if not stack_in:
+                ax.set_ylim(base_rmin, base_rmax)
+                continue
+            ring_in = radius_in - stack_in
+            if ring_in <= 0:
+                raise ValueError(
+                    f"The axes radius ({radius_in:.3g} in) leaves no room for the "
+                    f"ring inside the track stack ({stack_in:.3g} in); use a larger "
+                    "width_ax_in or height_ax_in."
+                )
+            ax.set_ylim(base_rmin, ring * radius_in / ring_in)
 
     def plot_data(
         self,
@@ -125,7 +197,8 @@ class Circle(plots.Plot):
         profile : rnavigate.data.Profile, defaults to None
             Profile object used to color the sequence.
         annotations : list of rnavigate.data.Annotation, defaults to None
-            List of Annotation objects to highlight regions around the circle.
+            Annotations drawn as one annotation track each, outside the ring, the
+            first nearest the ring.
         label : str, defaults to None
             Label for the plot title.
         colors : dict, defaults to None
@@ -176,8 +249,16 @@ class Circle(plots.Plot):
         if interactions2 is not None:
             plots.plot_interactions_circle(ax, seq_circle, interactions2)
             self.add_colorbar_args(interactions2.cmap)
-        for annotation in annotations:
-            plots.plot_annotation_circle(ax, seq_circle, annotation)
+        # radial limits as autoscaled to the ring and chords, before tracks are drawn
+        base_rlim = ax.get_ylim()
+        # the stack puts its last annotation nearest the nucleotide axis
+        stack = TrackStack(None, annotations=annotations[::-1])
+        if stack.bands:
+            label_artists = stack.draw_circular(
+                ax, seq_circle, track_labels=self.track_labels
+            )
+            self._add_track_stack(stack, label_artists)
+        self._rings[ax] = (seq_circle.radius, base_rlim, stack if stack.bands else None)
         self.set_axis(
             ax=ax, label=label, seq_circle=seq_circle, gap=gap, nt_ticks=nt_ticks
         )
@@ -216,6 +297,7 @@ class Circle(plots.Plot):
         ax.set_xticks(minor=True, ticks=minor_ticks)
         ax.set(yticks=[], theta_zero_location="N", theta_direction=-1)
         ax.spines["polar"].set_bounds(np.pi * gap / 360, np.pi * (2 - gap / 360))
-        # ax.spines["polar"].set_visible(False)
         ax.grid(False)
+        # tick marks on the outer spine (the theta axis's "top"), pointing outward
+        ax.tick_params(axis="x", which="both", top=True, bottom=False, direction="out")
         self.i += 1

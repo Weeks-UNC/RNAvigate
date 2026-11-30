@@ -1,4 +1,4 @@
-"""TrackStack: track stack layout and linear drawing."""
+"""TrackStack: track stack layout, linear and circular drawing."""
 
 from __future__ import annotations
 
@@ -13,6 +13,10 @@ from matplotlib.artist import Artist
 from matplotlib.axes import Axes
 
 from rnavigate import data
+from rnavigate.plots.functions.circle import (
+    circle_track_transform,
+    plot_annotation_track_circle,
+)
 from rnavigate.plots.functions.tracks import (
     plot_annotation_track,
     plot_domain_track,
@@ -36,6 +40,9 @@ TRACK_KEYS = {
 TRACK_TYPES = tuple(TRACK_KEYS)
 DEFAULT_HEIGHTS = {"sequence": 2, "annotations": 2, "domains": 3, "profile": 3}
 GROUP_BY = ("track", "sample")
+# On circle plots, the space between the ring's centreline and the nearest track,
+# and between the outermost track and the spine, in track height units.
+CIRCLE_SPACE_UNITS = 1
 # Brackets stop short of their group's outer band edges, so that the brackets of
 # adjacent groups do not join into one line.
 _BRACKET_INSET_UNITS = 0.25
@@ -449,6 +456,80 @@ class TrackStack:
             label_artists.extend(
                 _draw_brackets(ax, self.brackets, transform, base, bracketed_texts)
             )
+        return label_artists
+
+    @property
+    def circular_units(self) -> float:
+        """The stack's radial extent on a circle plot, in track height units.
+
+        The stack total plus the fixed spaces on either side of it, or 0 for an
+        empty stack.
+        """
+        if not self.bands:
+            return 0
+        return self.total_units + 2 * CIRCLE_SPACE_UNITS
+
+    def draw_circular(
+        self, ax: Axes, seq_circle: data.SequenceCircle, track_labels: bool = True
+    ) -> list[Artist]:
+        """Draw the stack outward from a circle plot's ring, 1/16 in per unit.
+
+        Bands are drawn on a live radial transform (see
+        ``rnavigate.plots.circle_track_transform``), so they keep their radial size in
+        inches when `rmax` or the figure size change. The nearest band starts 1 unit
+        out from the ring's centreline; the plot leaves 1 unit between the outermost
+        band and the spine (`circular_units`).
+
+        Parameters
+        ----------
+        ax : matplotlib.projections.polar.PolarAxes
+            The polar axes to draw the stack on.
+        seq_circle : rnavigate.data.SequenceCircle
+            The nucleotide positions around the circle.
+        track_labels : bool, defaults to True
+            Whether to draw track labels: horizontal text in the 5'/3' opening at
+            the top, centred on each labelled track's radius, in the y-tick font
+            size. Drawn even when wider than the opening.
+
+        Returns
+        -------
+        list of matplotlib.artist.Artist
+            The label texts drawn.
+
+        Raises
+        ------
+        NotImplementedError
+            If the stack has a track type other than annotations or gaps, which are
+            not yet drawn on circle plots.
+        """
+        transform = circle_track_transform(ax, seq_circle.radius)
+        label_artists = []
+        for band in self.bands:
+            offset = (CIRCLE_SPACE_UNITS + band.offset) * TRACK_HEIGHT_UNIT_IN
+            height = band.height * TRACK_HEIGHT_UNIT_IN
+            if band.type == "annotations":
+                for annotation in band.value:
+                    plot_annotation_track_circle(
+                        ax, seq_circle, annotation, transform, offset, height
+                    )
+            elif band.type != "gap":
+                raise NotImplementedError(
+                    f"{band.type!r} tracks are not yet drawn on circle plots; only "
+                    "annotation and gap tracks are."
+                )
+            if track_labels and band.label is not None:
+                label_artists.append(
+                    ax.text(
+                        0,
+                        offset + height / 2,
+                        band.label,
+                        horizontalalignment="center",
+                        verticalalignment="center",
+                        fontsize=mp.rcParams["ytick.labelsize"],
+                        clip_on=False,
+                        transform=transform,
+                    )
+                )
         return label_artists
 
 

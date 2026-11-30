@@ -1626,7 +1626,9 @@ def plot_circle(
             e.g. {"interactions": format 1}
             additional filtering options can be added to the dictionary
     annotations : list of data keyword strings or data objects, defaults to []
-        Annotations used to highlight regions or sites of interest
+        Annotations drawn as one annotation track each (1/8 in), outside the
+        nucleotide ring, the first nearest the ring. Each track is labelled with
+        the annotation's name in the 5'/3' opening at the top
     profile : data keyword string or data object, defaults to None
         Profile used for coloring if "profile" used in colors dictionary
     labels : list of strings, defaults to sample.sample for each sample
@@ -1654,7 +1656,8 @@ def plot_circle(
     colorbars : bool, defaults to True
         Whether to plot color scales for all plot elements
     plot_kwargs : dict, defaults to {}
-        Keyword-arguments passed to matplotlib.pyplot.subplots
+        Keyword-arguments passed to rnavigate.plots.Circle (e.g. "track_labels")
+        and matplotlib.pyplot.subplots
 
     Returns
     -------

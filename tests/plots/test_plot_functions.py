@@ -169,6 +169,26 @@ def test_plot_circle(tpp):
     assert isinstance(result, plots.Circle)
 
 
+def test_plot_circle_annotations(rnasep_1, rnasep_2):
+    samples = [
+        rnav.Sample(
+            sample=sample.sample,
+            inherit=sample,
+            spans={
+                "spans": [[10, 40]],
+                "sequence": "shapemap",
+                "name": "spans",
+                "color": "red",
+            },
+        )
+        for sample in (rnasep_1, rnasep_2)
+    ]
+    result = rnav.plot_circle(
+        samples, sequence="shapemap", structure="ss_pdb", annotations=["spans"]
+    )
+    assert isinstance(result, plots.Circle)
+
+
 # ---------------------------------------------------------------------------
 # Heatmap
 # ---------------------------------------------------------------------------

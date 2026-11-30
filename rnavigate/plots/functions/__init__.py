@@ -30,7 +30,8 @@ from rnavigate.plots.functions.ss import (
     plot_structure_ss,
 )
 from rnavigate.plots.functions.circle import (
-    plot_annotation_circle,
+    circle_track_transform,
+    plot_annotation_track_circle,
     plot_interactions_circle,
 )
 
@@ -60,6 +61,7 @@ __all__ = [
     "plot_positions_ss",
     "plot_sequence_ss",
     "plot_structure_ss",
-    "plot_annotation_circle",
+    "circle_track_transform",
+    "plot_annotation_track_circle",
     "plot_interactions_circle",
 ]

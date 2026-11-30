@@ -80,6 +80,21 @@
 - (API CHANGE) `Skyline.plot_data()` draws one sample's lines only: `annotations`,
   `domains`, `seqbar`, and `annotations_mode` move to `Skyline.plot_tracks()`, and
   `Skyline.track_height` is removed
+- `plot_circle()` draws `annotations=` as annotation tracks outside the nucleotide
+  ring: one 1/8-in track per annotation, the first nearest the ring, labelled in the
+  5'/3' opening (`plot_kwargs={"track_labels": False}` hides the labels). Every
+  annotation type works; span, primer, and group annotations used to raise. At the
+  default size the ring keeps its radius and the figure grows by the stack; with
+  `width_ax_in`/`height_ax_in` the ring shrinks to fit. Tracks keep their size in
+  inches when the figure is resized
+- adds `rnavigate.plots.circle_track_transform()` and
+  `rnavigate.plots.plot_annotation_track_circle()`, and `TrackStack.draw_circular()`
+- adds `track_labels` to `plots.Circle`
+- (API CHANGE) removes `rnavigate.plots.plot_annotation_circle()`, the highlight at
+  the ring, with no option to keep it
+- (API CHANGE) `Circle.set_figure_size()` makes square axes: `width_ax_in` or
+  `height_ax_in` sets both (the smaller, if both are given), as does the smaller of
+  `width_ax_rel` and `height_ax_rel`
 - (API CHANGE) removes `AP.plot_data(track_height=)`; `plot_arcs_compare()` now
   reserves its middle area with an internal gap track through `AP.plot_data(tracks=)`
 - (API CHANGE) removes `track_height`, `yticks`, and `ylabels` from `AP.set_axis()`;
@@ -109,6 +124,8 @@
     stack order (the first annotation used to sit lowest). The bottom margin grows by
     the stack's height and the left margin by the widest label; the stack used to be
     sized as a fraction of the axes height
+  - every circle plot (`plot_circle()`) draws outward major and minor tick marks at
+    the `nt_ticks` positions on the outer spine
   - the `plot_shapemapper()` sequence row is a 1/8-in band along the bottom edge of the
     profile axes, with centered letters (letters sat on the axes' bottom edge)
   - the `plot_alignment()` and `plot_arcs_compare()` sequence rows have centered
