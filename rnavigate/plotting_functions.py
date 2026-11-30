@@ -644,6 +644,12 @@ def plot_arcs(
                 ``tracks=[{"annotations": [a, b]}]``, which draws one
             {"sequence": True}
                 the plotting sequence
+            {"sequence": sequence}
+                a related sequence projected onto the plotting sequence through
+                their alignment: each aligned position shows the source's
+                nucleotide in its own color, so mismatches are visible, and
+                unaligned positions are blank. `sequence` is anything `sequence`
+                accepts: a data keyword, a sequence string, or a data object
             {"gap": n}
                 n track height units of empty space; takes no other keys
         Optional keys (not on gaps):
@@ -651,7 +657,8 @@ def plot_arcs(
                 Defaults: sequence 2, annotations 2, domains 3, profile 3
             "label" : str. Defaults: the profile's colorbar title (else its
                 metric), "domains", the annotation names joined by ", ", or
-                "sequence". False, None, or "" hides the label and its tick.
+                "sequence" (the data keyword for a projected sequence given
+                as one). False, None, or "" hides the label and its tick.
                 ``plot_kwargs={"track_labels": False}`` hides every label
             "shared" : bool, defaults to False. If True, the track is resolved
                 once from the first sample and drawn the same on every axes;

@@ -37,6 +37,61 @@ def _is_track_data(track_type, value):
     )
 
 
+def _resolve_sequence_track(value, sample, alignment):
+    """Resolve a sequence track's value to a string on the plotting sequence.
+
+    Parameters
+    ----------
+    value : True, str, or rnavigate.data.Sequence
+        True for the plotting sequence. Otherwise a data keyword, a sequence string
+        (or fasta file), or a data object, whose sequence is projected onto the
+        plotting sequence through the alignment.
+    sample : rnavigate.Sample
+        The sample that data keywords are looked up in.
+    alignment : rnavigate.data.SequenceAlignment
+        The alignment to the plotting sequence.
+
+    Returns
+    -------
+    sequence : str
+        One character per plotting-sequence position: the source's nucleotide where
+        aligned (mismatches included), "." where unaligned.
+    label : str or None
+        The data keyword if `value` is one, else None (the track's default label).
+
+    Raises
+    ------
+    ValueError
+        If there is no plotting sequence, or `value` does not resolve as a sequence.
+    """
+    if alignment is None:
+        raise ValueError("A sequence track needs a plotting sequence.")
+    if value is True:
+        return alignment.target_sequence, None
+    expected = (
+        f"A sequence track's value must be True (the plotting sequence), a data "
+        f"keyword, a sequence string, or a data object, got {value!r}"
+    )
+    if isinstance(value, bool) or not isinstance(value, (str, data.Sequence)):
+        raise ValueError(f"{expected}.")
+    label = None
+    source = value
+    if isinstance(value, str):
+        try:
+            source = sample.get_data(value)
+            label = value
+        except ValueError:
+            pass
+    try:
+        source = get_sequence(source, sample)
+    except ValueError as exception:
+        raise ValueError(
+            f"{expected}, which did not resolve as a sequence in {sample.sample}."
+        ) from exception
+    projected = fit_data(data.Sequence(source.sequence), alignment)
+    return projected.sequence, label
+
+
 def _parse_plot_kwargs(plot_kwargs, plot):
     if plot_kwargs is None:
         plot_kwargs = {}
@@ -403,17 +458,9 @@ class PlottingArgumentParser:
             return shared_tracks[index]
         (track_type,) = _track_type_keys(track)
         value = track[track_type]
+        default_label = None
         if track_type == "sequence":
-            if value is not True:
-                raise ValueError(
-                    f"A sequence track's value must be True (the plotting sequence) "
-                    f"for now, got {value!r}. Only True is supported yet."
-                )
-            if alignment is None:
-                raise ValueError(
-                    'A {"sequence": True} track needs a plotting sequence.'
-                )
-            value = alignment.target_sequence
+            value, default_label = _resolve_sequence_track(value, sample, alignment)
         elif track_type in _TRACK_CLASSES:
             if value is None:
                 raise ValueError(
@@ -428,6 +475,8 @@ class PlottingArgumentParser:
                     f"in {sample.sample}."
                 )
         resolved = track | {track_type: value}
+        if default_label is not None and "label" not in track:
+            resolved["label"] = default_label
         if track.get("shared", False):
             shared_tracks[index] = resolved
         return resolved

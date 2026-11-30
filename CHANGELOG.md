@@ -32,10 +32,17 @@
   it
 - adds `tracks=` to `plot_arcs()`: a list of track dictionaries drawn above the
   `annotations=`, `domains=`, and `seqbar=` tracks, one track per dictionary. Types
-  are `profile`, `domains`, `annotations` (a list overlays in one track), `sequence`
-  (`True` only for now), and `gap`, with optional `height`, `label`, `shared`, and
+  are `profile`, `domains`, `annotations` (a list overlays in one track), `sequence`,
+  and `gap`, with optional `height`, `label`, `shared`, and
   `font` keys. A malformed track dictionary raises `ValueError` before any data is
   loaded
+- adds projected sequence tracks: `tracks=[{"sequence": X}]`, where `X` is a data
+  keyword, a sequence string, or a data object, draws `X` aligned to the plotting
+  sequence: the source's nucleotide in its own color at each aligned position (so
+  mismatches show), blank where unaligned. Labelled with the keyword, else
+  "sequence". `{"sequence": True}` still draws the plotting sequence
+- `plot_sequence_track()` draws nothing at "." positions (unaligned positions of an
+  aligned sequence); they were drawn as a grey "." letter or bar
 - fixes `sequence=` (and other sequence arguments) raising `OSError: File name too
   long` for a sequence string longer than 255 nucleotides
 - adds `rnavigate.plots.plot_profile_track()`: a profile as one colored cell per

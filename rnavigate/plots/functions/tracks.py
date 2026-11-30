@@ -135,7 +135,8 @@ def plot_sequence_track(
     ax : matplotlib.axes.Axes
         The axes to plot the sequence track on.
     sequence : str or rnavigate.data.Sequence
-        The sequence to plot.
+        The sequence to plot. A "." is a blank position (e.g. unaligned in a
+        projected sequence) and draws nothing.
     transform : matplotlib.transforms.Transform
         Maps (nucleotide, y) to display coordinates. See `track_transform`.
     offset : float
@@ -174,6 +175,8 @@ def plot_sequence_track(
             | font
         )
         for i, nt in enumerate(sequence):
+            if nt == ".":
+                continue
             ax.text(
                 i + mn,
                 offset + height / 2,
@@ -191,6 +194,7 @@ def plot_sequence_track(
         heights = np.full(len(sequence), height / 2)
         heights *= is_uppercase + 1
         heights *= np.char.not_equal(sequence, "-")
+        heights *= np.char.not_equal(sequence, ".")
         x = np.arange(mn, mx + 1)
         ax.bar(
             x,

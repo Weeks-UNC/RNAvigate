@@ -6,13 +6,15 @@ baseline (y = 0).
 
 from __future__ import annotations
 
+import matplotlib.colors as mp_colors
 import matplotlib.markers as mp_markers
+import matplotlib.patches as mp_patches
 import numpy as np
 import pytest
 from matplotlib.collections import QuadMesh
 
 import rnavigate as rnav
-from rnavigate import examples, styles
+from rnavigate import data, examples, styles
 from tests.plots.test_arc_tracks import (
     _inches_above_baseline,
     _letters,
@@ -113,7 +115,10 @@ def test_profile_track_cells_are_blank_exactly_where_values_are_missing(
         ([{"gap": 1, "label": "space"}], "gap track takes only its height"),
         ([{"gap": 0}], "'gap' must be a positive"),
         ([{"gap": False}], "'gap' must be a positive"),
-        ([{"sequence": "dmsmap"}], "Only True is supported yet"),
+        ([{"sequence": "not_a_keyword"}], "did not resolve as a sequence"),
+        ([{"sequence": 5}], "must be True \\(the plotting sequence\\)"),
+        ([{"sequence": False}], "must be True \\(the plotting sequence\\)"),
+        ([{"sequence": None}], "must be True \\(the plotting sequence\\)"),
         ([{"profile": None}], "got None"),
         ([{"profile": "ss"}], "ss is not"),
         ([{"profile": ["dmsmap"]}], "did not resolve to profile data"),
@@ -353,3 +358,117 @@ def test_every_axes_in_a_samples_row_gets_that_samples_stack(rnasep_1, rnasep_2)
     for row in colors:
         np.testing.assert_array_equal(row[0], row[1])
     assert not np.array_equal(colors[0][0], colors[1][0])
+
+
+@pytest.fixture(scope="module")
+def mutant_sample(rnasep_1):
+    """rnasep_1 with "mutant": ss_lit's sequence (266 nt, inside shapemap's 325 nt)
+    with one substitution, at ss_lit position 51."""
+    source = rnasep_1.data["ss_lit"].sequence
+    mutant = source[:50] + ("A" if source[50] != "A" else "G") + source[51:]
+    return rnav.Sample(
+        sample="mutant_sample", inherit=rnasep_1, mutant=data.Sequence(mutant)
+    )
+
+
+def _expected_projection(source, target):
+    """{plotting position: source nucleotide} for aligned positions, read column by
+    column from the pairwise alignment strings."""
+    alignment = data.SequenceAlignment(source, target)
+    expected, position = {}, 0
+    for nt1, nt2 in zip(alignment.alignment1, alignment.alignment2):
+        if nt2 == "-":
+            continue
+        position += 1
+        if nt1 != "-":
+            expected[position] = nt1
+    return expected
+
+
+def _sequence_track_letters(ax):
+    """{position: (letter, color)} of every sequence letter drawn on `ax`."""
+    return {
+        round(t.get_position()[0]): (t.get_text(), mp_colors.to_hex(t.get_color()))
+        for t in _letters(ax)
+    }
+
+
+def _projected_plot(sample, value, **track_keys):
+    return rnav.plot_arcs(
+        samples=[sample],
+        sequence="shapemap",
+        seqbar=False,
+        tracks=[{"sequence": value, **track_keys}],
+        colorbars=False,
+    )
+
+
+def test_a_projected_sequence_track_shows_the_source_through_the_alignment(
+    mutant_sample,
+):
+    plot = _projected_plot(mutant_sample, "mutant")
+
+    mutant = mutant_sample.data["mutant"].sequence
+    target = mutant_sample.data["shapemap"].sequence
+    expected = _expected_projection(mutant, target)
+    # the source is shorter: some plotting positions are unaligned
+    assert 0 < len(expected) < len(target)
+    # the substitution is aligned and differs from the plotting sequence
+    mismatches = [i for i, nt in expected.items() if nt != target[i - 1]]
+    assert len(mismatches) == 1
+    ax = plot.axes[0, 0]
+    assert _sequence_track_letters(ax) == {
+        i: (nt, mp_colors.to_hex(styles.get_nt_color(nt))) for i, nt in expected.items()
+    }
+    # unaligned positions draw nothing: no placeholder characters either
+    assert [t.get_text() for t in ax.texts if len(t.get_text()) == 1] == [
+        letter for letter, _ in _sequence_track_letters(ax).values()
+    ]
+
+
+def test_a_string_and_a_data_object_project_like_the_keyword(mutant_sample):
+    mutant = mutant_sample.data["mutant"]
+
+    by_keyword, by_string, by_object = (
+        _sequence_track_letters(_projected_plot(mutant_sample, value).axes[0, 0])
+        for value in ("mutant", mutant.sequence, mutant)
+    )
+
+    assert by_keyword == by_string == by_object
+
+
+@pytest.mark.parametrize(
+    "value, track_keys, labels",
+    [
+        ("mutant", {}, ["mutant"]),
+        ("string", {}, ["sequence"]),
+        ("object", {}, ["sequence"]),
+        ("mutant", {"label": "variant"}, ["variant"]),
+        ("mutant", {"label": False}, []),
+    ],
+)
+def test_a_projected_sequence_track_is_labelled_with_its_keyword(
+    mutant_sample, value, track_keys, labels
+):
+    mutant = mutant_sample.data["mutant"]
+    value = {"string": mutant.sequence, "object": mutant}.get(value, value)
+
+    plot = _projected_plot(mutant_sample, value, **track_keys)
+
+    assert _texts(plot.axes[0, 0]) == labels
+
+
+def test_unaligned_positions_draw_no_bars(mutant_sample, monkeypatch):
+    monkeypatch.setitem(styles.settings, "sequence_bar", "bars")
+
+    plot = _projected_plot(mutant_sample, "mutant")
+
+    expected = _expected_projection(
+        mutant_sample.data["mutant"].sequence, mutant_sample.data["shapemap"].sequence
+    )
+    drawn = {
+        round(bar.get_x() + bar.get_width() / 2)
+        for bar in plot.axes[0, 0].patches
+        if isinstance(bar, mp_patches.Rectangle) and bar.get_height() > 0
+    }
+    assert drawn == set(expected)
