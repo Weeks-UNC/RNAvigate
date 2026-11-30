@@ -189,6 +189,21 @@ def test_plot_circle_annotations(rnasep_1, rnasep_2):
     assert isinstance(result, plots.Circle)
 
 
+def test_plot_circle_tracks(rnasep_1, rnasep_2):
+    result = rnav.plot_circle(
+        [rnasep_1, rnasep_2],
+        sequence="shapemap",
+        structure="ss_pdb",
+        tracks=[
+            {"profile": "shapemap"},
+            {"sequence": True},
+            {"gap": 2},
+            {"sequence": "ss_lit", "shared": True},
+        ],
+    )
+    assert isinstance(result, plots.Circle)
+
+
 # ---------------------------------------------------------------------------
 # Heatmap
 # ---------------------------------------------------------------------------

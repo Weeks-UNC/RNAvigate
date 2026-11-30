@@ -90,6 +90,19 @@
 - adds `rnavigate.plots.circle_track_transform()` and
   `rnavigate.plots.plot_annotation_track_circle()`, and `TrackStack.draw_circular()`
 - adds `track_labels` to `plots.Circle`
+- adds `tracks=` to `plot_circle()`: a list of track dictionaries (`profile`,
+  `sequence` including projected sequences, `domains`, `annotations`, and `gap`, with
+  the same keys and `ValueError`s as `plot_arcs()`) drawn as circular tracks outside
+  the ring, the first dictionary farthest from the ring and the `annotations=` tracks
+  nearest it. This is the only way to draw sequence and domain tracks on a circle
+  plot. A gap track is unrelated to `gap=`, the 5'/3' opening in degrees
+- adds `rnavigate.plots.plot_sequence_track_circle()` (letters follow the circle
+  clockwise, never flipped), `plot_domain_track_circle()` (names flipped on the bottom
+  half), and `plot_profile_track_circle()` (one cell per nucleotide in the profile's
+  colors, NaN transparent)
+- `plot_circle()` maps every sample's data to the plotting sequence resolved from the
+  first sample, as `plot_arcs()` does, so a `sequence=` keyword is no longer resolved
+  separately for each sample
 - (API CHANGE) removes `rnavigate.plots.plot_annotation_circle()`, the highlight at
   the ring, with no option to keep it
 - (API CHANGE) `Circle.set_figure_size()` makes square axes: `width_ax_in` or

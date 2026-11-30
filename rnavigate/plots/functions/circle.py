@@ -1,11 +1,16 @@
 from __future__ import annotations
 
+import matplotlib as mp
+import matplotlib.colors as mp_colors
 import matplotlib.patches as mp_patches
 import matplotlib.transforms as mp_transforms
 import numpy as np
 from matplotlib.axes import Axes
-from matplotlib.collections import PatchCollection
+from matplotlib.collections import PatchCollection, PolyCollection
 from matplotlib.patches import Path, PathPatch
+
+from rnavigate import styles
+from rnavigate.plots.functions.tracks import _check_font
 
 
 def plot_interactions_circle(ax, seq_circle, interactions):
@@ -199,3 +204,252 @@ def plot_annotation_track_circle(
                     transform=transform,
                 )
             )
+
+
+def _text_rotation(theta: float, flip_bottom: bool) -> float:
+    """Rotation in degrees (counterclockwise) of text at `theta` that follows the circle.
+
+    `theta` is clockwise from the top. With `flip_bottom`, text on the bottom half
+    is turned 180 degrees so that it reads right side up.
+    """
+    theta = np.mod(theta, 2 * np.pi)
+    rotation = -np.degrees(theta)
+    if flip_bottom and np.pi / 2 < theta < 3 * np.pi / 2:
+        rotation += 180
+    return rotation
+
+
+def _wedge(thetas: np.ndarray, inner: float, outer: float) -> np.ndarray:
+    """Vertices of a band between two radii, with arcs sampled along `thetas`."""
+    return np.concatenate(
+        [
+            np.column_stack([thetas, np.full_like(thetas, inner)]),
+            np.column_stack([thetas[::-1], np.full_like(thetas, outer)]),
+        ]
+    )
+
+
+def plot_sequence_track_circle(
+    ax: Axes,
+    seq_circle,
+    sequence: str,
+    transform: mp_transforms.Transform,
+    offset: float,
+    height: float,
+    font: dict | None = None,
+) -> None:
+    """Plot a sequence track into a circular band around a circle plot's ring.
+
+    Letters follow the circle clockwise all the way round, so they are upside down
+    on the bottom half; they are never flipped.
+
+    Parameters
+    ----------
+    ax : matplotlib.projections.polar.PolarAxes
+        The polar axes to plot the sequence track on.
+    seq_circle : rnavigate.data.SequenceCircle
+        The nucleotide positions around the circle.
+    sequence : str
+        The sequence to plot, one character per nucleotide of `seq_circle`. A "."
+        is a blank position (e.g. unaligned in a projected sequence) and draws
+        nothing.
+    transform : matplotlib.transforms.Transform
+        Maps (theta, r) to display coordinates. See `circle_track_transform`.
+    offset : float
+        The inner edge of the band, in the r units of `transform`.
+    height : float
+        The radial thickness of the band, in the r units of `transform`.
+    font : dict, optional
+        Matplotlib font properties for the letters: "family", "size", "weight",
+        "style", "variant", or "stretch". Defaults are 4 pt bold monospace. Has no
+        effect when the sequence bar style is "bars".
+
+    Returns
+    -------
+    None
+
+    Raises
+    ------
+    ValueError
+        If `font` has a property not listed above.
+    """
+    font = _check_font(font)
+    theta = seq_circle.data["Theta"].to_numpy()
+    sequence = list(sequence)
+    if styles.settings["sequence_bar"] == "alphabet":
+        font_prop = mp.font_manager.FontProperties(
+            **{"family": "monospace", "style": "normal", "weight": "bold", "size": "4"}
+            | font
+        )
+        for angle, nt in zip(theta, sequence):
+            if nt == ".":
+                continue
+            ax.text(
+                angle,
+                offset + height / 2,
+                nt,
+                fontproperties=font_prop,
+                color=styles.get_nt_color(nt),
+                horizontalalignment="center",
+                verticalalignment="center",
+                rotation=_text_rotation(angle, flip_bottom=False),
+                rotation_mode="anchor",
+                clip_on=False,
+                transform=transform,
+            )
+    else:
+        step = theta[1] - theta[0] if len(theta) > 1 else np.pi / 180
+        colors = [styles.get_nt_color(nt) for nt in sequence]
+        is_uppercase = np.char.isupper(sequence)
+        heights = np.full(len(sequence), height / 2)
+        heights *= is_uppercase + 1
+        heights *= np.char.not_equal(sequence, "-")
+        heights *= np.char.not_equal(sequence, ".")
+        polygons = [
+            _wedge(
+                np.linspace(angle - step / 2, angle + step / 2, 2), offset, offset + h
+            )
+            for angle, h in zip(theta, heights)
+        ]
+        ax.add_collection(
+            PolyCollection(
+                polygons,
+                facecolors=colors,
+                edgecolors="none",
+                clip_on=False,
+                transform=transform,
+            )
+        )
+
+
+def plot_domain_track_circle(
+    ax: Axes,
+    seq_circle,
+    spans,
+    transform: mp_transforms.Transform,
+    offset: float,
+    height: float,
+    font: dict | None = None,
+) -> None:
+    """Plot a domain track into a circular band around a circle plot's ring.
+
+    Each domain is a box filling the band, labelled with its name. Names follow the
+    circle, flipped on the bottom half so that they read right side up.
+
+    Parameters
+    ----------
+    ax : matplotlib.projections.polar.PolarAxes
+        The polar axes to plot the domain track on.
+    seq_circle : rnavigate.data.SequenceCircle
+        The nucleotide positions around the circle.
+    spans : rnavigate.data.Annotation
+        The domain spans to plot.
+    transform : matplotlib.transforms.Transform
+        Maps (theta, r) to display coordinates. See `circle_track_transform`.
+    offset : float
+        The inner edge of the band, in the r units of `transform`.
+    height : float
+        The radial thickness of the band, in the r units of `transform`.
+    font : dict, optional
+        Matplotlib font properties for the domain names: "family", "size", "weight",
+        "style", "variant", or "stretch". The default size is 9 pt.
+
+    Returns
+    -------
+    None
+
+    Raises
+    ------
+    ValueError
+        If `font` has a property not listed above.
+    """
+    font = _check_font(font)
+    for start, end in spans:
+        thetas = _theta_edges(seq_circle, start, end)
+        ax.add_patch(
+            mp_patches.Polygon(
+                _wedge(thetas, offset, offset + height),
+                closed=True,
+                linewidth=1,
+                edgecolor="black",
+                facecolor=spans.color,
+                clip_on=False,
+                transform=transform,
+            )
+        )
+        middle = (thetas[0] + thetas[-1]) / 2
+        ax.text(
+            middle,
+            offset + height / 2,
+            spans.name,
+            zorder=25,
+            horizontalalignment="center",
+            verticalalignment="center",
+            rotation=_text_rotation(middle, flip_bottom=True),
+            rotation_mode="anchor",
+            fontdict={"size": 9} | font,
+            clip_on=False,
+            transform=transform,
+        )
+
+
+def plot_profile_track_circle(
+    ax: Axes,
+    seq_circle,
+    profile,
+    transform: mp_transforms.Transform,
+    offset: float,
+    height: float,
+) -> PolyCollection:
+    """Plot a profile track into a circular band around a circle plot's ring.
+
+    Each nucleotide is one cell, filling the band, in the color its bar would have:
+    the profile's own colormap and normalization, from
+    ``profile.get_plotting_dataframe()["Colors"]``. Cells are transparent exactly
+    where "Values" is NaN: missing data, positions outside the profile's alignment,
+    and positions masked by ``profile.filter()``.
+
+    Parameters
+    ----------
+    ax : matplotlib.projections.polar.PolarAxes
+        The polar axes to plot the profile track on.
+    seq_circle : rnavigate.data.SequenceCircle
+        The nucleotide positions around the circle.
+    profile : rnavigate.data.Profile
+        The profile to plot, on the plotting sequence of `seq_circle`.
+    transform : matplotlib.transforms.Transform
+        Maps (theta, r) to display coordinates. See `circle_track_transform`.
+    offset : float
+        The inner edge of the band, in the r units of `transform`.
+    height : float
+        The radial thickness of the band, in the r units of `transform`.
+
+    Returns
+    -------
+    matplotlib.collections.PolyCollection
+        The cells, drawn as one collection.
+    """
+    plotting_data = profile.get_plotting_dataframe()
+    colors = mp_colors.to_rgba_array(plotting_data["Colors"].to_numpy())
+    colors[plotting_data["Values"].isna().to_numpy(), 3] = 0
+    theta = seq_circle.data["Theta"].to_numpy()
+    step = theta[1] - theta[0] if len(theta) > 1 else np.pi / 180
+    points = max(2, int(np.ceil(np.degrees(step))) + 1)
+    polygons = [
+        _wedge(
+            np.linspace(angle - step / 2, angle + step / 2, points),
+            offset,
+            offset + height,
+        )
+        for angle in theta
+    ]
+    collection = PolyCollection(
+        polygons,
+        facecolors=colors,
+        edgecolors="face",
+        linewidths=0,
+        clip_on=False,
+        transform=transform,
+    )
+    ax.add_collection(collection)
+    return collection

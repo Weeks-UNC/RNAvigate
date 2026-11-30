@@ -1581,6 +1581,7 @@ def plot_circle(
     interactions=None,
     interactions2=None,
     annotations=None,
+    tracks=None,
     profile=None,
     # optional data display
     colors=None,
@@ -1629,6 +1630,42 @@ def plot_circle(
         Annotations drawn as one annotation track each (1/8 in), outside the
         nucleotide ring, the first nearest the ring. Each track is labelled with
         the annotation's name in the 5'/3' opening at the top
+    tracks : list of track dictionaries, defaults to None
+        Tracks drawn around the outside of the ring as circular tracks, from the
+        outside in: the first dictionary is farthest from the ring, and the
+        `annotations` tracks are nearest it. Each dictionary draws one track per
+        axes, from that axes's sample (one shared track if "shared"), and has
+        exactly one type key:
+            {"profile": profile}
+                one colored cell per nucleotide, in the profile's own colors,
+                blank where the profile has no value; adds the profile's
+                colorbar. `profile` is anything `profile` accepts, including a
+                profile dictionary with filter options nested inside
+            {"domains": domains}
+                all domains in one track; names are flipped on the bottom half
+            {"annotations": annotation or list of annotations}
+                a list is overlaid in one track, later on top
+            {"sequence": True}
+                the plotting sequence, letters following the circle clockwise
+            {"sequence": sequence}
+                a related sequence projected onto the plotting sequence through
+                their alignment; unaligned positions are blank
+            {"gap": n}
+                n track height units of empty space; takes no other keys. Unrelated
+                to `gap`, the opening between the 5' and 3' ends in degrees
+        Optional keys (not on gaps):
+            "height" : positive number, in track height units (1/16 in, radially).
+                Defaults: sequence 2, annotations 2, domains 3, profile 3
+            "label" : str. Defaults: the profile's colorbar title (else its
+                metric), "domains", the annotation names joined by ", ", or
+                "sequence". False, None, or "" hides the label.
+                ``plot_kwargs={"track_labels": False}`` hides every label
+            "shared" : bool, defaults to False. If True, the track is resolved
+                once from the first sample and drawn on every axes
+            "font" : dict of matplotlib font properties ("family", "size",
+                "weight", "style", "variant", "stretch") for the domain names or
+                sequence letters; sequence and domain tracks only
+        This is the only way to draw sequence and domain tracks on a circle plot.
     profile : data keyword string or data object, defaults to None
         Profile used for coloring if "profile" used in colors dictionary
     labels : list of strings, defaults to sample.sample for each sample
@@ -1666,15 +1703,18 @@ def plot_circle(
         file saving methods
     """
 
+    sequence = get_sequence(sequence, samples[0])
     parsed_args = PlottingArgumentParser(
         samples=samples,
         labels=labels,
+        alignment=sequence.null_alignment,
         sequence=sequence,
         structure=structure,
         structure2=structure2,
         interactions2=interactions2,
         profile=profile,
         annotations=annotations,
+        tracks=tracks,
         interactions=interactions,
     )
     plot_kwargs = _parse_plot_kwargs(plot_kwargs, "rnavigate.plots.Circle")
@@ -1682,7 +1722,6 @@ def plot_circle(
     plot = plots.Circle(num_samples=parsed_args.num_samples, **plot_kwargs)
     # loop through samples and interactions, adding each as a new axis
     for data_dict in parsed_args.data_dicts:
-        data_dict = fit_data(data_dict, data_dict["sequence"].null_alignment)
         plot.plot_data(**data_dict, colors=colors, nt_ticks=nt_ticks, gap=gap)
     plot.set_figure_size()
     if colorbars:

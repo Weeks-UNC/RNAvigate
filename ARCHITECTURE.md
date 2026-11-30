@@ -415,6 +415,7 @@ Low-level, stateless functions that draw onto a given `matplotlib.Axes`. Organiz
 - `circle.py`: circular layout elements — chord arcs (`plot_interactions_circle`) and circular track bands.
   - `circle_track_transform(ax, ring_radius)` maps (theta, inches out from the ring) to display coordinates. It is a live affine transform composed with `ax.transData` (the data units per inch are read at draw time), so bands keep their radial size in inches when `rmax` or the figure size change, and paths still go through the polar projection, so bars and meshes follow the circle. The planned fallback, redrawing tracks in data units in `Circle.set_figure_size`, was not needed.
   - `plot_annotation_track_circle(ax, seq_circle, annotation, transform, offset, height)` draws every annotation type as a circular annotation track; lines are sampled at least every degree so they follow the circle.
+  - `plot_sequence_track_circle(ax, seq_circle, sequence, transform, offset, height, font=None)` (letters rotated to follow the circle clockwise, never flipped; "." blank), `plot_domain_track_circle(ax, seq_circle, spans, transform, offset, height, font=None)` (names flipped on the bottom half), and `plot_profile_track_circle(ax, seq_circle, profile, transform, offset, height)` (one cell per nucleotide, NaN transparent). Cells, bars, and domain boxes are polygons whose arcs are sampled along theta (a `PolyCollection` or `Polygon` on the track transform), not `pcolormesh`, so they follow the circle at any size. `TrackStack.draw_circular` draws every track type.
 
 ---
 

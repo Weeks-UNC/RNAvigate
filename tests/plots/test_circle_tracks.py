@@ -259,9 +259,20 @@ def test_draw_circular_radial_order_and_spaces(annotated):
     plt.close(ax.figure)
 
 
-def test_draw_circular_rejects_other_track_types(annotated):
+def test_draw_circular_draws_every_track_type(annotated):
     seq_circle = data.SequenceCircle(annotated.data["dmsmap"], gap=30)
-    stack = TrackStack([{"sequence": annotated.data["dmsmap"].sequence}])
-    with pytest.raises(NotImplementedError, match="sequence"):
-        stack.draw_circular(_polar_ax(), seq_circle)
-    plt.close("all")
+    ax = _polar_ax()
+    stack = TrackStack(
+        [
+            {"profile": annotated.data["dmsmap"]},
+            {"domains": annotated.data["spans"]},
+            {"sequence": annotated.data["dmsmap"].sequence},
+        ]
+    )
+
+    labels = stack.draw_circular(ax, seq_circle)
+    ax.figure.canvas.draw()
+
+    assert len(ax.collections) == 1 and len(ax.patches) == 2
+    assert [label.get_text() for label in labels][-1] == "sequence"
+    plt.close(ax.figure)

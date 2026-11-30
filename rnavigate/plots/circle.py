@@ -175,6 +175,7 @@ class Circle(plots.Plot):
         interactions2=None,
         profile=None,
         annotations=None,
+        tracks=None,
         label=None,
         colors=None,
         gap=30,
@@ -199,6 +200,10 @@ class Circle(plots.Plot):
         annotations : list of rnavigate.data.Annotation, defaults to None
             Annotations drawn as one annotation track each, outside the ring, the
             first nearest the ring.
+        tracks : list of dict, defaults to None
+            Resolved track dictionaries (see ``rnavigate.plots.track_stack.TrackStack``),
+            drawn outside the ring, the first dictionary farthest from it and the
+            `annotations` tracks nearest it.
         label : str, defaults to None
             Label for the plot title.
         colors : dict, defaults to None
@@ -252,7 +257,7 @@ class Circle(plots.Plot):
         # radial limits as autoscaled to the ring and chords, before tracks are drawn
         base_rlim = ax.get_ylim()
         # the stack puts its last annotation nearest the nucleotide axis
-        stack = TrackStack(None, annotations=annotations[::-1])
+        stack = TrackStack(tracks, annotations=annotations[::-1])
         if stack.bands:
             label_artists = stack.draw_circular(
                 ax, seq_circle, track_labels=self.track_labels

@@ -16,6 +16,9 @@ from rnavigate import data
 from rnavigate.plots.functions.circle import (
     circle_track_transform,
     plot_annotation_track_circle,
+    plot_domain_track_circle,
+    plot_profile_track_circle,
+    plot_sequence_track_circle,
 )
 from rnavigate.plots.functions.tracks import (
     plot_annotation_track,
@@ -496,26 +499,29 @@ class TrackStack:
         list of matplotlib.artist.Artist
             The label texts drawn.
 
-        Raises
-        ------
-        NotImplementedError
-            If the stack has a track type other than annotations or gaps, which are
-            not yet drawn on circle plots.
         """
         transform = circle_track_transform(ax, seq_circle.radius)
         label_artists = []
         for band in self.bands:
             offset = (CIRCLE_SPACE_UNITS + band.offset) * TRACK_HEIGHT_UNIT_IN
             height = band.height * TRACK_HEIGHT_UNIT_IN
-            if band.type == "annotations":
+            if band.type == "sequence":
+                plot_sequence_track_circle(
+                    ax, seq_circle, band.value, transform, offset, height, band.font
+                )
+            elif band.type == "domains":
+                for spans in band.value:
+                    plot_domain_track_circle(
+                        ax, seq_circle, spans, transform, offset, height, band.font
+                    )
+            elif band.type == "annotations":
                 for annotation in band.value:
                     plot_annotation_track_circle(
                         ax, seq_circle, annotation, transform, offset, height
                     )
-            elif band.type != "gap":
-                raise NotImplementedError(
-                    f"{band.type!r} tracks are not yet drawn on circle plots; only "
-                    "annotation and gap tracks are."
+            elif band.type == "profile":
+                plot_profile_track_circle(
+                    ax, seq_circle, band.value, transform, offset, height
                 )
             if track_labels and band.label is not None:
                 label_artists.append(
