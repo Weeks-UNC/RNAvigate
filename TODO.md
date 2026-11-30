@@ -14,6 +14,11 @@
        histogram format. The ShapeMapper 2.2 log format appears to have changed,
        causing PlotQC to fail. Needs a real v2.2 log file to inspect and update the
        parser. Works correctly with earlier ShapeMapper versions. -->
+- [ ] `rnavigate.examples.quinaxoline` fails when loaded first
+  <!-- examples/__init__.py checks `name in ["linezolid", "quinoxoline", "methyl"]`
+       (misspelled) before building the shared LSU sample, so `quinaxoline` inherits
+       from `None` unless `linezolid` or `methyl` was loaded earlier. Fix the spelling
+       in that list. -->
 - [ ] `plot_arcs_compare(region=...)` draws the whole alignment and clips the arcs
   <!-- Seen on 1f0e81c and later with rnasep_1/rnasep_2, region=[1, 120]: the x-axis
        still runs to 265 and long arcs are cut off at the top and bottom. Likely
@@ -175,6 +180,11 @@
     <!-- Plotting multiple arc plots on a shared "base_sequence" generated from MSA. -->
   - [ ] Plot manipulation with matplotlib
   - [ ] Data manipulation with pandas
+- [ ] Improve the glossary (`docs/source/resources/glossary.rst`)
+  <!-- Older entries are thin and inconsistent with the newer track terms: mixed
+       capitalization, one-line definitions, argument names listed as terms
+       (interactions2, structure2), and no *Avoid:* guidance. Missing common terms,
+       e.g. alignment, region, panel, metric, colormap. -->
 - [ ] Keep `ARCHITECTURE.md` current
   <!-- Update this file whenever: a module's responsibilities change, a class is
        added/moved/removed, a new dependency is introduced, or a design pattern
