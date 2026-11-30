@@ -160,8 +160,8 @@ def plot_sequence_alignment(
 
     The band holds three equal rows. The first sequence fills the bottom row, with its
     nucleotide numbers below the band. The second sequence fills the top row, with its
-    nucleotide numbers above the band. Matching positions are shaded grey in the
-    middle row.
+    nucleotide numbers above the band on a second axes that follows `transform`.
+    Matching positions are shaded grey in the middle row.
 
     Parameters
     ----------
@@ -199,9 +199,16 @@ def plot_sequence_alignment(
     set_nt_ticks(ax=ax, sequence=al1, region=(1, len(al1)), major=20, minor=5)
     ax.set_xlabel(labels[0], loc="left")
     ax.spines["bottom"].set(position=("data", to_data(offset)), visible=False)
-    ax2 = ax.twiny()
-    ax2.set(xlim=ax.get_xlim())
-    ax2.spines["top"].set(position=("data", to_data(top)), visible=False)
+    # an inset over the top row, placed through `transform` so its top edge stays on
+    # the band's top edge when the axes limits or the figure size change
+    ax2 = ax.inset_axes(
+        [0, top - sequence_height, 1, sequence_height],
+        transform=mp_transforms.blended_transform_factory(ax.transAxes, transform),
+    )
+    ax2.set(xlim=ax.get_xlim(), yticks=[])
+    ax2.patch.set_visible(False)
+    ax2.xaxis.tick_top()
+    ax2.xaxis.set_label_position("top")
     set_nt_ticks(ax=ax2, sequence=al2, region=(1, len(al2)), major=20, minor=5)
     ax2.set_xlabel(labels[1], loc="left")
 

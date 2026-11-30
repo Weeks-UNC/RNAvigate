@@ -146,7 +146,7 @@ def test_ap_ylim_follows_max_arc_height():
     semicircle = plots.AP(1, nt_length=1845)
     pill = plots.AP(1, nt_length=1845, max_arc_height=150)
     for plot in (semicircle, pill):
-        plot.set_axis(plot.axes[0, 0], sequence="A" * 1845, yticks=[], ylabels=[])
+        plot.set_axis(plot.axes[0, 0], sequence="A" * 1845)
     assert semicircle.axes[0, 0].get_ylim() == (-301, 301)
     expected = plots.get_arc_height(1845, 150) + 1
     np.testing.assert_allclose(pill.axes[0, 0].get_ylim(), (-expected, expected))

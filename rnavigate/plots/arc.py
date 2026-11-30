@@ -1,6 +1,31 @@
 """Module for plotting arc plots."""
 
-from rnavigate import plots, styles
+from __future__ import annotations
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+
+import matplotlib.transforms as mp_transforms
+from matplotlib.axes import Axes
+
+from rnavigate import data, plots, styles
+from rnavigate.plots.track_stack import TRACK_HEIGHT_UNIT_IN, TrackStack
+
+
+@contextmanager
+def _lift_if_top_panel(
+    ax: Axes, panel: str, top_transform: mp_transforms.Transform
+) -> Iterator[None]:
+    """Move artists drawn inside this block to `top_transform` if `panel` is "top".
+
+    Every artist added to `ax` in the block is moved, so the block must only draw
+    artists in data coordinates.
+    """
+    before = set(ax.get_children())
+    yield
+    if panel == "top":
+        for artist in set(ax.get_children()) - before:
+            artist.set_transform(top_transform)
 
 
 class AP(plots.Plot):
@@ -54,6 +79,7 @@ class AP(plots.Plot):
         """Initialize AP object."""
         self.track_labels = track_labels
         self.max_arc_height = max_arc_height
+        self._arcs_ylim = None
         if region == "all":
             self.nt_length = nt_length
             self.region = (1, nt_length)
@@ -64,27 +90,27 @@ class AP(plots.Plot):
 
     def plot_data(
         self,
-        sequence,
-        structure=None,
-        structure2=None,
-        interactions=None,
-        interactions2=None,
-        profile=None,
-        profile2=None,
-        annotations=None,
-        domains=None,
-        label="",
-        ax=None,
-        seqbar=True,
-        title=True,
-        panels=None,
-        annotation_mode="track",
-        track_height=None,
-        profile_scale_factor=1,
-        profile2_scale_factor=1,
-        plot_error=False,
-        nt_ticks=(20, 5),
-    ):
+        sequence: data.Sequence,
+        structure: data.SecondaryStructure | None = None,
+        structure2: data.SecondaryStructure | None = None,
+        interactions: data.Interactions | None = None,
+        interactions2: data.Interactions | None = None,
+        profile: data.Profile | None = None,
+        profile2: data.Profile | None = None,
+        annotations: list[data.Annotation] | None = None,
+        domains: list[data.Annotation] | None = None,
+        tracks: list[dict] | None = None,
+        label: str = "",
+        ax: int | None = None,
+        seqbar: bool = True,
+        title: bool = True,
+        panels: dict[str, str] | None = None,
+        annotation_mode: str = "track",
+        profile_scale_factor: float = 1,
+        profile2_scale_factor: float = 1,
+        plot_error: bool = False,
+        nt_ticks: tuple[int, int] = (20, 5),
+    ) -> None:
         """Add data to the next (or specified) plot axes.
 
         This function assumes data has already been aligned to a common sequence.
@@ -110,6 +136,9 @@ class AP(plots.Plot):
             List of Annotation objects containing annotations to plot
         domains : list of rnavigate.data.Spans, optional
             List of Spans objects containing domains to plot
+        tracks : list of dict, optional
+            Resolved track dictionaries, drawn above the `annotations`, `domains`,
+            and `seqbar` tracks. See ``rnavigate.plots.track_stack.TrackStack``.
         label : str, defaults to ""
             Label for the title of the plot.
         ax : matplotlib.axes.Axes, optional
@@ -124,9 +153,8 @@ class AP(plots.Plot):
             "interactions2": "bottom", "structure": "top", "profile": "top",
             "profile2": "bottom"}
         annotation_mode : "track" or "bar", defaults to "track"
-            Mode for plotting annotations.
-        track_height : int, optional
-            Height of the track. If None, the height is automatically determined.
+            Mode for plotting annotations. Bar-mode annotations add nothing to the
+            track stack.
         profile_scale_factor : float, defaults to 1
             Scale factor for the profile track.
         profile2_scale_factor : float, defaults to 1
@@ -148,147 +176,85 @@ class AP(plots.Plot):
         } | panels
         if annotations is None:
             annotations = []
+        if annotations and annotation_mode not in ("track", "bar"):
+            raise ValueError(
+                f'annotation_mode must be "track" or "bar", got {annotation_mode!r}'
+            )
+        stack = TrackStack(
+            tracks,
+            seqbar=sequence.sequence if seqbar else False,
+            domains=domains,
+            annotations=annotations if annotation_mode == "track" else [],
+        )
+        top_transform = ax.transData + mp_transforms.ScaledTranslation(
+            0, stack.total_units * TRACK_HEIGHT_UNIT_IN, self.fig.dpi_scale_trans
+        )
 
-        annotation_gap = 4 * len(annotations) * (annotation_mode == "track")
-        seqbar_height = 2 * seqbar
-        domains_height = 6 * (domains is not None)
-        if track_height is None:
-            track_height = annotation_gap + seqbar_height + domains_height
-
-        yvalues = {"bottom": 0, "top": track_height}
         if structure is not None:
             structure = structure.as_interactions(structure2)
-            plots.plot_interactions_arcs(
-                ax=ax,
-                interactions=structure,
-                panel=panels["structure"],
-                yvalue=yvalues[panels["structure"]],
-                region=self.region,
-                max_arc_height=self.max_arc_height,
-            )
+            with _lift_if_top_panel(ax, panels["structure"], top_transform):
+                plots.plot_interactions_arcs(
+                    ax=ax,
+                    interactions=structure,
+                    panel=panels["structure"],
+                    region=self.region,
+                    max_arc_height=self.max_arc_height,
+                )
             self.add_colorbar_args(structure.cmap)
-        if interactions is not None:
-            plots.plot_interactions_arcs(
-                ax=ax,
-                interactions=interactions,
-                panel=panels["interactions"],
-                yvalue=yvalues[panels["interactions"]],
-                region=self.region,
-                max_arc_height=self.max_arc_height,
-            )
-            self.add_colorbar_args(interactions.cmap)
-        if interactions2 is not None:
-            plots.plot_interactions_arcs(
-                ax=ax,
-                interactions=interactions2,
-                panel=panels["interactions2"],
-                yvalue=yvalues[panels["interactions2"]],
-                region=self.region,
-                max_arc_height=self.max_arc_height,
-            )
-            self.add_colorbar_args(interactions2.cmap)
-        if profile is not None:
-            if panels["profile"] == "bottom":
-                scale_factor = profile_scale_factor * -1
-                bottom = 0
-            else:
-                scale_factor = profile_scale_factor
-                bottom = track_height
-            plots.plot_profile_bars(
-                ax=ax,
-                profile=profile,
-                bottom=bottom,
-                scale_factor=scale_factor,
-                plot_error=plot_error,
-                region=self.region,
-            )
-            self.add_colorbar_args(profile.cmap)
-        if profile2 is not None:
-            if panels["profile2"] == "bottom":
-                scale_factor2 = profile2_scale_factor * -1
-                bottom2 = 0
-            else:
-                scale_factor2 = profile2_scale_factor
-                bottom2 = track_height
-            plots.plot_profile_bars(
-                ax=ax,
-                profile=profile2,
-                bottom=bottom2,
-                scale_factor=scale_factor2,
-                plot_error=plot_error,
-                region=self.region,
-            )
-            self.add_colorbar_args(profile2.cmap)
+        for key, value in [
+            ("interactions", interactions),
+            ("interactions2", interactions2),
+        ]:
+            if value is None:
+                continue
+            with _lift_if_top_panel(ax, panels[key], top_transform):
+                plots.plot_interactions_arcs(
+                    ax=ax,
+                    interactions=value,
+                    panel=panels[key],
+                    region=self.region,
+                    max_arc_height=self.max_arc_height,
+                )
+            self.add_colorbar_args(value.cmap)
+        for key, value, scale_factor in [
+            ("profile", profile, profile_scale_factor),
+            ("profile2", profile2, profile2_scale_factor),
+        ]:
+            if value is None:
+                continue
+            if panels[key] == "bottom":
+                scale_factor *= -1
+            with _lift_if_top_panel(ax, panels[key], top_transform):
+                plots.plot_profile_bars(
+                    ax=ax,
+                    profile=value,
+                    scale_factor=scale_factor,
+                    plot_error=plot_error,
+                    region=self.region,
+                )
+            self.add_colorbar_args(value.cmap)
 
-        yticks, ylabels = [], []
-        transform = plots.track_transform(ax, 0, coords="data", unit="data")
-        if seqbar:
-            plots.plot_sequence_track(
-                ax,
-                sequence.sequence,
-                transform,
-                offset=0,
-                height=2,
-                region=self.region,
-            )
-            yticks.append(1)
-            ylabels.append("sequence")
-            self.add_colorbar_args(styles.get_nt_cmap())
-        if domains is not None:
-            for domain in domains:
-                plots.plot_domain_track(
-                    ax,
-                    domain,
-                    transform,
-                    offset=seqbar_height,
-                    height=6,
-                    region=self.region,
-                )
-            yticks.append(seqbar_height + 3)
-            ylabels.append("domains")
-        for i, annotation in enumerate(annotations):
-            offset = seqbar_height + domains_height + 4 * i
-            if annotation_mode == "track":
-                plots.plot_annotation_track(
-                    ax,
-                    annotation,
-                    transform,
-                    offset=offset,
-                    height=4,
-                    region=self.region,
-                )
-            elif annotation_mode == "bar":
+        if annotation_mode == "bar":
+            for annotation in annotations:
                 plots.plot_annotation_bars(ax, annotation, region=self.region)
-            else:
-                raise ValueError(
-                    f'annotation_mode must be "track" or "bar", got {annotation_mode!r}'
-                )
-            yticks.append(offset + 2)
-            ylabels.append(annotation.name)
-        if not self.track_labels:
-            yticks, ylabels = [], []
-        self.set_axis(
-            ax=ax,
-            sequence=sequence.sequence,
-            track_height=track_height,
-            nt_ticks=nt_ticks,
-            yticks=yticks,
-            ylabels=ylabels,
+        label_artists = stack.draw_linear(
+            ax, "baseline", track_labels=self.track_labels, region=self.region
         )
+        self._add_track_stack(stack, label_artists)
+        if any(band.type == "sequence" for band in stack.bands):
+            self.add_colorbar_args(styles.get_nt_cmap())
+        self.set_axis(ax=ax, sequence=sequence.sequence, nt_ticks=nt_ticks)
         if title:
             ax.set_title(label)
         self.i += 1
 
     def set_axis(
         self,
-        ax,
-        sequence,
-        track_height=0,
-        nt_ticks=(20, 5),
-        max_height=300,
-        yticks=None,
-        ylabels=None,
-    ):
+        ax: Axes,
+        sequence: str,
+        nt_ticks: tuple[int, int] = (20, 5),
+        max_height: float = 300,
+    ) -> None:
         """Set up the plotting axis settings for an aesthetic arc plot.
 
         Sets the following properties of the given axis:
@@ -296,7 +262,9 @@ class AP(plots.Plot):
         2. x-axis and y-axis limits
         3. x-axis tick labels and positions according to `sequence`
         4. background boxes for x-axis tick labels
-        5. y-axis tick labels and positions according to `track_height` and `ylabels`
+
+        The y-limits fit the arcs. ``set_figure_size`` extends them to make room for
+        the track stack.
 
         Parameters
         ----------
@@ -304,16 +272,10 @@ class AP(plots.Plot):
             Axes object to set up.
         sequence : str
             Sequence to plot.
-        track_height : int, optional
-            Height of the track. If None, the height is automatically determined.
         nt_ticks : tuple of 2 ints, optional
             Major and minor tick spacing for the nucleotide axis. Default is (20, 5).
         max_height : int, optional
             Maximum height of the plot. Default is 300.
-        yticks : list of ints, optional
-            List of ytick positions. If None, the yticks are automatically determined.
-        ylabels : list of str, optional
-            List of ytick labels. If None, the ylabels are automatically determined.
         """
         ax.spines["left"].set_color("none")
         ax.spines["right"].set_color("none")
@@ -323,11 +285,11 @@ class AP(plots.Plot):
             max_height, plots.get_arc_height(self.nt_length, self.max_arc_height)
         )
         mn, mx = self.region
+        self._arcs_ylim = (-height - 1, height + 1)
         ax.set(
             xlim=(mn - 0.5, mx + 0.5),
-            ylim=(-height - 1, height + 1 + track_height),
-            yticks=yticks,
-            yticklabels=ylabels,
+            ylim=self._arcs_ylim,
+            yticks=[],
             axisbelow=False,
         )
         plots.set_nt_ticks(
@@ -349,18 +311,22 @@ class AP(plots.Plot):
 
     def set_figure_size(
         self,
-        height_ax_rel=0.03,
-        width_ax_rel=0.03,
-        width_ax_in=None,
-        height_ax_in=None,
-        height_gap_in=0.5,
-        width_gap_in=0.5,
-        top_in=1,
-        bottom_in=1,
-        left_in=1,
-        right_in=1,
-    ):
+        height_ax_rel: float = 0.03,
+        width_ax_rel: float = 0.03,
+        width_ax_in: float | None = None,
+        height_ax_in: float | None = None,
+        height_gap_in: float = 0.5,
+        width_gap_in: float = 0.5,
+        top_in: float = 1,
+        bottom_in: float = 1,
+        left_in: float = 1,
+        right_in: float = 1,
+    ) -> None:
         """Set the figure size for an arc plot.
+
+        Room for the track stack is added above the bottom panel at 1/16 in per track
+        height unit, and the left margin and the gap between columns grow to fit the
+        widest track label. Both are recomputed on every call.
 
         Parameters
         ----------
@@ -372,8 +338,8 @@ class AP(plots.Plot):
             Absolute width of each axes in inches. If None, the width is automatically
             determined.
         height_ax_in : float, optional
-            Absolute height of each axes in inches. If None, the height is
-            automatically determined.
+            Absolute height of each axes in inches, including the track stack. If
+            None, the arcs are sized by `height_ax_rel` and the stack is added.
         height_gap_in : float, Default is 0.5.
             Absolute height of the gap between axes in inches.
         width_gap_in : float, Default is 0.5.
@@ -386,16 +352,39 @@ class AP(plots.Plot):
             Absolute left margin in inches.
         right_in : float, Default is 1.
             Absolute right margin in inches.
+
+        Raises
+        ------
+        ValueError
+            If `height_ax_in` leaves no room for the arcs above the track stack.
         """
+        stack_in = self._track_stack_in()
+        label_in = self._track_label_width_in()
+        if self._arcs_ylim is None:
+            bottom, top = self.axes[0, 0].get_ylim()
+        else:
+            bottom, top = self._arcs_ylim
+        if height_ax_in is None:
+            arcs_in = (top - bottom) * height_ax_rel
+        else:
+            arcs_in = height_ax_in - stack_in
+            if arcs_in <= 0:
+                raise ValueError(
+                    f"height_ax_in must be greater than the track stack height "
+                    f"({stack_in:g} in), got {height_ax_in}"
+                )
+        if self._arcs_ylim is not None:
+            for ax in self.axes.flat:
+                ax.set_ylim(bottom, top + stack_in * (top - bottom) / arcs_in)
         super().set_figure_size(
             height_ax_rel=height_ax_rel,
             width_ax_rel=width_ax_rel,
             width_ax_in=width_ax_in,
-            height_ax_in=height_ax_in,
+            height_ax_in=arcs_in + stack_in,
             height_gap_in=height_gap_in,
-            width_gap_in=width_gap_in + self.track_labels * 0.5,
+            width_gap_in=width_gap_in + label_in,
             top_in=top_in,
             bottom_in=bottom_in,
-            left_in=left_in,
+            left_in=left_in + label_in,
             right_in=right_in,
         )

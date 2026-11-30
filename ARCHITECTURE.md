@@ -86,6 +86,7 @@ rnavigate/
 ├── plots/                   # Visualization layer
 │   ├── __init__.py
 │   ├── plots.py             # Plot (ABC), ColorBar
+│   ├── track_stack.py       # TrackStack: track stack layout, linear and circular drawing
 │   ├── arc.py               # AP (arc plot)
 │   ├── circle.py            # Circle
 │   ├── ss.py                # SS (secondary structure drawing)
@@ -341,12 +342,30 @@ Extends `matplotlib.cm.ScalarMappable`. Supports normalization strategies: `"min
 - Creates a `matplotlib` figure with a grid of axes.
 - Provides `get_ax(i)`, `add_colorbar_args()`, `plot_colorbars()`, `save()`.
 - Declares `plot_data()` as abstract (subclasses implement this).
+- Records each drawn track stack (`_add_track_stack`) and measures them for
+  `set_figure_size`: `_track_stack_in()` is the tallest stack on any axes in inches
+  (1/16 in per track height unit), and `_track_label_width_in()` is how far the widest
+  track label reaches left of its axes, measured with the figure's renderer. Subclasses
+  call them on every `set_figure_size` call.
+
+#### `track_stack.py` — `TrackStack`
+
+One stack model for every plot that draws tracks along its nucleotide axis (ADR 0006).
+`TrackStack(tracks, seqbar, domains, annotations)` takes resolved track dictionaries
+plus the shorthand arguments, fills default heights (sequence 2, annotations 2,
+domains 3, profile 3 track height units) and labels, puts the shorthand tracks below
+the track dictionaries (annotations, domains, sequence, toward the nucleotide axis),
+and places every `Band` (offset from the nucleotide side, height) with `total_units`.
+`draw_linear(ax, "baseline", track_labels, region)` draws the bands up from y = 0 on a
+live 1/16-in transform through the band primitives, plus each label as a tick mark
+and right-aligned text at the axes' left edge; it returns the label artists. Each plot
+places its own nucleotide axis from `total_units`. Used by `AP` today.
 
 #### Plot subclasses
 
 | Class | File | Description |
 |-------|------|-------------|
-| `AP` | `arc.py` | Arc plot: semi-circular arcs (or flat-top pill shapes) connect *i/j* nucleotide interactions above/below a linear sequence track. |
+| `AP` | `arc.py` | Arc plot: semi-circular arcs (or flat-top pill shapes) connect *i/j* nucleotide interactions above/below a track stack drawn up from y = 0 in inches; top-panel artists are lifted by the stack height. |
 | `Circle` | `circle.py` | Nucleotide positions arranged in a circular layout: *i/j* interactions as chords, annotations as ring segments. |
 | `SS` | `ss.py` | Secondary structure diagram using pre-computed 2D coordinates. |
 | `Skyline` | `skyline.py` | Per-nucleotide skyline (step-bar) chart. |
@@ -690,7 +709,7 @@ sequenceDiagram
     plot_fn->>AP: AP(num_samples=2, nt_length=...)
     loop for each sample data dict
         plot_fn->>AP: ap.plot_data(**data_dict)
-        AP->>AP: call plots/functions/* primitives
+        AP->>AP: TrackStack(...).draw_linear(), then plots/functions/* primitives
     end
     plot_fn->>AP: ap.plot_colorbars()
     plot_fn-->>User: AP object
@@ -749,6 +768,7 @@ graph LR
     subgraph plots["plots/"]
         plotsbase["plots.py\n(Plot ABC)"]
         plotsubs["Plot subclasses"]
+        stack["track_stack.py\n(TrackStack)"]
         pfuncs["functions/"]
     end
 
@@ -773,6 +793,9 @@ graph LR
     plotsbase --> sty
     plotsubs --> plotsbase
     plotsubs --> pfuncs
+    plotsubs --> stack
+    plotsbase --> stack
+    stack --> pfuncs
     pfuncs --> sty
     dd --> aln
     dd --> col

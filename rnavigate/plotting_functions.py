@@ -2,6 +2,7 @@
 
 from rnavigate import data, plots
 from rnavigate.data_loading import get_sequence
+from rnavigate.plots.track_stack import TRACK_HEIGHT_UNIT_IN
 from rnavigate.helper_functions import (
     PlottingArgumentParser,
     _parse_plot_kwargs,
@@ -842,7 +843,7 @@ def plot_arcs_compare(
         plot.plot_data(
             ax=0,
             sequence=data.Sequence(alignment.target_sequence),
-            track_height=6,
+            tracks=[{"gap": 6}],
             label="",
             seqbar=False,
             panels=panels,
@@ -855,9 +856,9 @@ def plot_arcs_compare(
         ax=ax,
         alignment=alignment,
         labels=labels[::-1],
-        transform=plots.track_transform(ax, 0, coords="data", unit="data"),
+        transform=plots.track_transform(ax, 0, coords="data", unit="inch"),
         offset=0,
-        height=6,
+        height=6 * TRACK_HEIGHT_UNIT_IN,
     )
     plot.set_figure_size()
     if colorbars:

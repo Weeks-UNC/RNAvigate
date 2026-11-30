@@ -1,13 +1,18 @@
-"""Track geometry is unchanged by the band-form primitives (ticket 10).
+"""Track geometry snapshot: plots draw their tracks where they did when recorded.
 
 Each case draws a plot that uses the track primitives and records every artist's
 geometry in display coordinates (pixels at the figure's dpi), with text strings,
-font sizes, and y-tick labels. The snapshot was recorded from the code before the
-primitives moved to the band form (commit 1f0e81c), with two intended changes
-applied there first: bar-mode annotation spans cover each nucleotide i from
-i - 0.5 to i + 0.5 (they were 0.5 nt wider on each side), and the alignment's
-second sequence sits on the bottom edge of its row (it hung from the band's top
-edge). A match means every other artist is drawn exactly where it was.
+font sizes, and y-tick labels, for every axes and inset axes.
+
+Ticket 10 recorded the snapshot from the code before the primitives moved to the
+band form (commit 1f0e81c), with two intended changes applied first: bar-mode
+annotation spans cover each nucleotide i from i - 0.5 to i + 0.5, and the
+alignment's second sequence sits on the bottom edge of its row. Ticket 11
+re-recorded it after these intended changes: arc-plot tracks drawn by the track
+stack in 1/16-in units with labels drawn as text and tick marks (not y ticks), the
+top panel lifted above the stack, sequence letters centered in their band (every
+plot), the SM sequence in a 2-unit band inside the axes' bottom edge, and the `plot_arcs_compare` alignment
+in a 6-unit band with the second sequence's numbers on an inset axes.
 
 The snapshot goes stale when a later ticket changes track geometry on purpose.
 `record_snapshot()` writes a new one from the current code.
@@ -194,9 +199,10 @@ def _axes_geometry(ax):
 
 
 def track_geometry(plot):
-    """Every artist's display geometry, per axes, after drawing the figure."""
+    """Every artist's display geometry, per axes and inset axes, after drawing."""
     plot.fig.canvas.draw()
-    return [_axes_geometry(ax) for ax in plot.fig.axes]
+    axes = [each for ax in plot.fig.axes for each in (ax, *ax.child_axes)]
+    return [_axes_geometry(ax) for ax in axes]
 
 
 def _load_snapshot():

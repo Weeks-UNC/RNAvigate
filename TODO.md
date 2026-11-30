@@ -14,6 +14,12 @@
        histogram format. The ShapeMapper 2.2 log format appears to have changed,
        causing PlotQC to fail. Needs a real v2.2 log file to inspect and update the
        parser. Works correctly with earlier ShapeMapper versions. -->
+- [ ] `plot_arcs_compare(region=...)` draws the whole alignment and clips the arcs
+  <!-- Seen on 1f0e81c and later with rnasep_1/rnasep_2, region=[1, 120]: the x-axis
+       still runs to 265 and long arcs are cut off at the top and bottom. Likely
+       cause: plot_sequence_alignment (plots/functions/functions.py) sets nucleotide
+       ticks over the full alignment, and set_xticks widens the x-limits to include
+       them, while AP sizes the y-limits for the region only. -->
 
 ---
 

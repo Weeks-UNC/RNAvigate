@@ -2,6 +2,7 @@ import numpy as np
 from matplotlib.patches import Rectangle
 
 from rnavigate import plots
+from rnavigate.plots.track_stack import TRACK_HEIGHT_UNIT_IN
 from rnavigate.styles import bg_color, dc_color, rx_color
 
 
@@ -206,14 +207,13 @@ class SM(plots.Plot):
             line.set_markersize(5)
             line.set_markeredgewidth(1)
 
-        # put nuc sequence below ax
-        ymin, ymax = ax.get_ylim()
+        # put nuc sequence along the bottom of ax, clear of the x tick marks
         plots.plot_sequence_track(
             ax,
             profile.sequence,
-            plots.track_transform(ax, 0, coords="axes", unit="data"),
+            plots.track_transform(ax, 0, coords="axes", unit="inch"),
             offset=0,
-            height=0.05 * (ymax - ymin),
+            height=2 * TRACK_HEIGHT_UNIT_IN,
         )
 
     def plot_sm_depth(self, ax, profile):

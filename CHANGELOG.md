@@ -6,8 +6,8 @@
   band of a given transform: `transform`, `offset`, and `height` replace `yvalue`,
   `ytrans`, `top`, and `bottom`. There are no wrappers for the old signatures
   - `plot_sequence_track(ax, sequence, transform, offset, height, region="all",
-    font=None)`; `verticalalignment` is gone: letters always sit on the band's
-    bottom edge
+    font=None)`; `verticalalignment` is gone: letters are always centered vertically
+    in the band
   - `plot_domain_track(ax, spans, transform, offset, height, region="all",
     font=None)`; domain names default to 9 pt
   - `plot_annotation_track(ax, annotation, transform, offset, height, region="all")`;
@@ -23,9 +23,33 @@
   `ValueError` instead of `AssertionError`
 - fixes bar-mode annotation spans (`annotation_mode="bar"`, `annotations_mode="bar"`)
   covering an extra 0.5 nt on each side: a span from 1 to 12 now covers 0.5 to 12.5
-- (BEHAVIOR CHANGE) the second sequence in `plot_alignment()` and
-  `plot_arcs_compare()` sits on the bottom edge of its row rather than hanging from
-  the top edge
+- adds `rnavigate.plots.track_stack.TrackStack`, one model for the tracks drawn along
+  a plot's nucleotide axis: default heights and labels, shorthand order, gap tracks,
+  and drawing in fixed 1/16-in track height units. Arc plots draw their tracks through
+  it
+- (API CHANGE) removes `AP.plot_data(track_height=)`; `plot_arcs_compare()` now
+  reserves its middle area with an internal gap track through `AP.plot_data(tracks=)`
+- (API CHANGE) removes `track_height`, `yticks`, and `ylabels` from `AP.set_axis()`;
+  arc plots no longer use y ticks for tracks
+- (AESTHETIC CHANGE) changes to how default figures look:
+  - the sequence track is 1/8 in tall with its letters centered vertically (letters
+    used to sit on the track's bottom edge), on every plot that draws one
+  - arc-plot tracks are a fixed physical size (1/16 in per unit: sequence 1/8 in,
+    domains 3/16 in, each annotation 1/8 in) and keep it when the figure is resized or
+    printed narrow; they used to scale with the arcs. Top-panel arcs and bars are
+    lifted above the tracks
+  - domain names are a fixed 9 pt at every track height (they were 1.5 times the
+    track height in data units, which was 9 pt at the default heights)
+  - arc-plot track labels are drawn as a tick mark and right-aligned text at the axes'
+    left edge rather than as y-tick labels, and the left margin (and the gap between
+    columns) grows to fit the widest label instead of a fixed 0.5 in
+  - the `plot_shapemapper()` sequence row is a 1/8-in band along the bottom edge of the
+    profile axes, with centered letters (letters sat on the axes' bottom edge)
+  - the `plot_alignment()` and `plot_arcs_compare()` sequence rows have centered
+    letters (the second sequence used to hang from the top edge of its row)
+  - the `plot_arcs_compare()` middle area grows from about 0.18 in to 0.375 in: two
+    1/8-in sequence rows, 1/8 in apart, with the second sequence's nucleotide numbers
+    at the top of the area
 
 ## 1.1.5 (October 8, 2026)
 

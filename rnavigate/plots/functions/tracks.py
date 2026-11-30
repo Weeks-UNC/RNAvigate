@@ -139,8 +139,8 @@ def plot_sequence_track(
     offset : float
         The bottom edge of the band, in the y units of `transform`.
     height : float
-        The height of the band, in the y units of `transform`. Letters sit on the
-        band's bottom edge.
+        The height of the band, in the y units of `transform`. Letters are centered
+        vertically in the band.
     region : list of 2 int, defaults to "all"
         Start and end positions of the region to plot. If "all", plot the entire
         sequence.
@@ -174,12 +174,12 @@ def plot_sequence_track(
         for i, nt in enumerate(sequence):
             ax.text(
                 i + mn,
-                offset,
+                offset + height / 2,
                 nt,
                 fontproperties=font_prop,
                 color=styles.get_nt_color(nt),
                 horizontalalignment="center",
-                verticalalignment="bottom",
+                verticalalignment="center",
                 transform=transform,
             )
     if style == "bars":

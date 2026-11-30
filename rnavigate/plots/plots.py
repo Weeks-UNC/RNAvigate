@@ -3,6 +3,8 @@ from abc import ABC, abstractmethod
 
 import matplotlib.pyplot as plt
 
+from rnavigate.plots.track_stack import TRACK_HEIGHT_UNIT_IN
+
 
 class Plot(ABC):
     """Abstract base class for plots.
@@ -37,6 +39,7 @@ class Plot(ABC):
         )
         self.i = 0
         self.colorbars = []
+        self._track_stacks = []
 
     def get_ax(self, i=None):
         """Get the current axes object.
@@ -73,6 +76,28 @@ class Plot(ABC):
                 break
         else:
             self.colorbars.append(cmap)
+
+    def _add_track_stack(self, stack, label_artists):
+        """Record a drawn track stack and its labels for figure sizing."""
+        self._track_stacks.append((stack, label_artists))
+
+    def _track_stack_in(self):
+        """Return the tallest track stack drawn on any axes, in inches."""
+        units = max((stack.total_units for stack, _ in self._track_stacks), default=0)
+        return units * TRACK_HEIGHT_UNIT_IN
+
+    def _track_label_width_in(self):
+        """Return how far the widest track label reaches left of its axes, in inches.
+
+        Measured with the figure's renderer, so it follows the label font.
+        """
+        renderer = self.fig.canvas.get_renderer()
+        widest = 0
+        for _, label_artists in self._track_stacks:
+            for artist in label_artists:
+                left = artist.get_window_extent(renderer).x0
+                widest = max(widest, artist.axes.bbox.x0 - left)
+        return widest / self.fig.dpi
 
     def plot_colorbars(self):
         """Plot colorbars.
