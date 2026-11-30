@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased
+
+- (API CHANGE) the track primitives in `rnavigate.plots` draw one track type into a
+  band of a given transform: `transform`, `offset`, and `height` replace `yvalue`,
+  `ytrans`, `top`, and `bottom`. There are no wrappers for the old signatures
+  - `plot_sequence_track(ax, sequence, transform, offset, height, region="all",
+    font=None)`; `verticalalignment` is gone (a negative `height` hangs the letters
+    from `offset`)
+  - `plot_domain_track(ax, spans, transform, offset, height, region="all",
+    font=None)`; domain names default to 9 pt
+  - `plot_annotation_track(ax, annotation, transform, offset, height, region="all")`;
+    `mode` is gone and `mode="bar"` moves to `plot_annotation_bars()`
+  - `plot_sequence_alignment(ax, alignment, labels, transform, offset, height)`
+- adds `rnavigate.plots.track_transform()` to build transforms for track bands, in
+  data units or inches, from a data value or the axes edge
+- adds `rnavigate.plots.plot_annotation_bars()`, bar-mode annotation drawing split out
+  of `plot_annotation_track()`
+- adds a `font` dictionary (`family`, `size`, `weight`, `style`, `variant`, `stretch`)
+  to `plot_sequence_track()` and `plot_domain_track()`
+- an invalid `annotation_mode` / `annotations_mode` with annotations now raises
+  `ValueError` instead of `AssertionError`
+
 ## 1.1.5 (October 8, 2026)
 
 - adds `max_arc_height` argument to `plot_arcs()` and `plot_arcs_compare()` to limit

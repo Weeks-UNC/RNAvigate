@@ -221,13 +221,14 @@ class AP(plots.Plot):
             self.add_colorbar_args(profile2.cmap)
 
         yticks, ylabels = [], []
+        transform = plots.track_transform(ax, 0, coords="data", unit="data")
         if seqbar:
             plots.plot_sequence_track(
                 ax,
                 sequence.sequence,
-                yvalue=0,
+                transform,
+                offset=0,
                 height=2,
-                ytrans="data",
                 region=self.region,
             )
             yticks.append(1)
@@ -236,25 +237,33 @@ class AP(plots.Plot):
         if domains is not None:
             for domain in domains:
                 plots.plot_domain_track(
-                    ax=ax,
-                    spans=domain,
-                    yvalue=seqbar_height,
+                    ax,
+                    domain,
+                    transform,
+                    offset=seqbar_height,
                     height=6,
                     region=self.region,
                 )
             yticks.append(seqbar_height + 3)
             ylabels.append("domains")
         for i, annotation in enumerate(annotations):
-            yvalue = seqbar_height + domains_height + 4 * (i + 1) - 2
-            plots.plot_annotation_track(
-                ax,
-                annotation=annotation,
-                yvalue=yvalue,
-                height=4,
-                mode=annotation_mode,
-                region=self.region,
-            )
-            yticks.append(yvalue)
+            offset = seqbar_height + domains_height + 4 * i
+            if annotation_mode == "track":
+                plots.plot_annotation_track(
+                    ax,
+                    annotation,
+                    transform,
+                    offset=offset,
+                    height=4,
+                    region=self.region,
+                )
+            elif annotation_mode == "bar":
+                plots.plot_annotation_bars(ax, annotation, region=self.region)
+            else:
+                raise ValueError(
+                    f'annotation_mode must be "track" or "bar", got {annotation_mode!r}'
+                )
+            yticks.append(offset + 2)
             ylabels.append(annotation.name)
         if not self.track_labels:
             yticks, ylabels = [], []

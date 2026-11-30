@@ -850,12 +850,14 @@ def plot_arcs_compare(
             plot_error=plot_error,
             profile_scale_factor=profile_scale_factor,
         )
+    ax = plot.axes[0, 0]
     plots.plot_sequence_alignment(
-        ax=plot.axes[0, 0],
+        ax=ax,
         alignment=alignment,
         labels=labels[::-1],
-        top=6,
-        bottom=0,
+        transform=plots.track_transform(ax, 0, coords="data", unit="data"),
+        offset=0,
+        height=6,
     )
     plot.set_figure_size()
     if colorbars:

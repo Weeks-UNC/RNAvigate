@@ -3,6 +3,7 @@ from __future__ import annotations
 import matplotlib.collections as mp_collections
 import matplotlib.colors as mp_colors
 import matplotlib.patches as mp_patches
+import matplotlib.transforms as mp_transforms
 import numpy as np
 from matplotlib.axes import Axes
 
@@ -147,8 +148,19 @@ def box_xtick_labels(ax):
         )
 
 
-def plot_sequence_alignment(ax, alignment, labels, top=5, bottom=-5, ytrans="data"):
-    """Plot a sequence alignment.
+def plot_sequence_alignment(
+    ax: Axes,
+    alignment: data.SequenceAlignment,
+    labels: tuple[str, str] | list[str],
+    transform: mp_transforms.Transform,
+    offset: float,
+    height: float,
+) -> None:
+    """Plot a sequence alignment into a band along the x-axis of a plot.
+
+    The first sequence sits on the band's bottom edge, with its nucleotide numbers
+    below it. The second sequence hangs from the band's top edge, with its nucleotide
+    numbers above it. Matching positions are shaded grey between them.
 
     Parameters
     ----------
@@ -158,33 +170,35 @@ def plot_sequence_alignment(ax, alignment, labels, top=5, bottom=-5, ytrans="dat
         The alignment to plot.
     labels : tuple of str
         The labels for the two sequences in the alignment.
-    top : int, optional
-        The y-value to plot the top sequence at.
-    bottom : int, optional
-        The y-value to plot the bottom sequence at.
-    ytrans : str, optional
-        The transform to use for the y-values. Valid options are "data" and "axes".
+    transform : matplotlib.transforms.Transform
+        Maps (nucleotide, y) to display coordinates. See `track_transform`.
+    offset : float
+        The bottom edge of the band, in the y units of `transform`.
+    height : float
+        The height of the band, in the y units of `transform`. Each sequence takes a
+        third of it.
+
+    Returns
+    -------
+    None
     """
     al1 = alignment.alignment1
     al2 = alignment.alignment2
-    height = (top - bottom) / 3
-    plots.plot_sequence_track(
-        ax, sequence=al1, yvalue=bottom, height=height, ytrans=ytrans
-    )
-    plots.plot_sequence_track(
-        ax,
-        sequence=al2,
-        yvalue=top,
-        height=height,
-        ytrans=ytrans,
-        verticalalignment="top",
-    )
+    sequence_height = height / 3
+    top = offset + height
+    plots.plot_sequence_track(ax, al1, transform, offset, sequence_height)
+    plots.plot_sequence_track(ax, al2, transform, top, -sequence_height)
+
+    def to_data(y):
+        display_y = transform.transform((0, y))
+        return ax.transData.inverted().transform(display_y)[1]
+
     set_nt_ticks(ax=ax, sequence=al1, region=(1, len(al1)), major=20, minor=5)
     ax.set_xlabel(labels[0], loc="left")
-    ax.spines["bottom"].set(position=(ytrans, bottom), visible=False)
+    ax.spines["bottom"].set(position=("data", to_data(offset)), visible=False)
     ax2 = ax.twiny()
     ax2.set(xlim=ax.get_xlim())
-    ax2.spines["top"].set(position=(ytrans, top), visible=False)
+    ax2.spines["top"].set(position=("data", to_data(top)), visible=False)
     set_nt_ticks(ax=ax2, sequence=al2, region=(1, len(al2)), major=20, minor=5)
     ax2.set_xlabel(labels[1], loc="left")
 
@@ -197,10 +211,11 @@ def plot_sequence_alignment(ax, alignment, labels, top=5, bottom=-5, ytrans="dat
         if nt1.upper().replace("T", "U") == nt2.upper().replace("T", "U"):
             ax.fill_between(
                 x=[idx + 0.5, idx + 1.5],
-                y1=bottom + height,
-                y2=top - height,
+                y1=offset + sequence_height,
+                y2=top - sequence_height,
                 color="grey",
                 ec="none",
+                transform=transform,
             )
 
 

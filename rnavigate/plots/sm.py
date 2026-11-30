@@ -207,7 +207,14 @@ class SM(plots.Plot):
             line.set_markeredgewidth(1)
 
         # put nuc sequence below ax
-        plots.plot_sequence_track(ax, profile.sequence, yvalue=0, ytrans="axes")
+        ymin, ymax = ax.get_ylim()
+        plots.plot_sequence_track(
+            ax,
+            profile.sequence,
+            plots.track_transform(ax, 0, coords="axes", unit="data"),
+            offset=0,
+            height=0.05 * (ymax - ymin),
+        )
 
     def plot_sm_depth(self, ax, profile):
         """Plots classic ShapeMapper read depth on the given axis.

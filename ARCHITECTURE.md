@@ -58,7 +58,9 @@ tests/                       # pytest test suite
 │   └── test_interactions.py # Interactions, PairingProbability
 ├── plots/
 │   ├── test_arc_geometry.py    # Arc geometry (nesting, crossing, tiling)
-│   └── test_plot_functions.py  # Smoke tests for all plot_*() functions
+│   ├── test_plot_functions.py  # Smoke tests for all plot_*() functions
+│   ├── test_track_geometry.py  # Track artists match a recorded geometry snapshot
+│   └── track_geometry_snapshot.json.gz  # Snapshot for test_track_geometry.py
 └── analysis/
     └── test_analysis.py     # Smoke tests for DeltaSHAPE, SequenceChecker
 
@@ -101,7 +103,7 @@ rnavigate/
 │   └── functions/           # Low-level drawing primitives
 │       ├── __init__.py
 │       ├── functions.py     # Axes helpers, arc/bar/skyline draw functions
-│       ├── tracks.py        # Linear track drawing (sequence, annotations, domain)
+│       ├── tracks.py        # Linear band primitives, track_transform, annotation bars
 │       ├── ss.py            # Secondary structure drawing helpers
 │       └── circle.py        # Circular layout drawing helpers
 │
@@ -362,8 +364,11 @@ Extends `matplotlib.cm.ScalarMappable`. Supports normalization strategies: `"min
 #### `plots/functions/` — Drawing Primitives
 Low-level, stateless functions that draw onto a given `matplotlib.Axes`. Organized by layout type:
 
-- `functions.py`: axes helpers (`adjust_spines`, `clip_spines`, `get_nt_ticks`), arc drawing (`plot_interactions_arcs`, `get_arc_shape`, `get_arc_height`), profile bar/skyline drawing.
-- `tracks.py`: linear track elements — sequence bar, annotation tracks, domain tracks.
+- `functions.py`: axes helpers (`adjust_spines`, `clip_spines`, `get_nt_ticks`), arc drawing (`plot_interactions_arcs`, `get_arc_shape`, `get_arc_height`), profile bar/skyline drawing, and `plot_sequence_alignment` in band form `(ax, alignment, labels, transform, offset, height)`.
+- `tracks.py`: linear track elements.
+  - **Band primitives** each draw one track type into a band of a given transform: `plot_sequence_track`, `plot_domain_track` (both take `font`), and `plot_annotation_track`, with the signature `(ax, data, transform, offset, height, region="all")`. `transform` maps (nucleotide, y) to display coordinates; `offset` and `height` are in its y units. Callers place bands; primitives never compute positions from axes limits.
+  - `track_transform(ax, y, coords="data" | "axes", unit="inch" | "data")` builds those transforms: x in data units, y measured from an origin (a data value or an axes fraction) in inches or data units. It is live: it follows later changes to the axes limits and figure size.
+  - `plot_annotation_bars(ax, annotation, region)` draws bar-mode annotations (shaded spans, dotted site lines) over the data area. It is not a track.
 - `ss.py`: secondary structure elements — nucleotide scatter, base-pair lines, interaction lines, annotation highlights.
 - `circle.py`: circular layout elements — chord arcs, ring annotations.
 

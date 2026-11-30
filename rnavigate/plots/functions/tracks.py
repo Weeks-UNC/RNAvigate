@@ -1,65 +1,184 @@
+from __future__ import annotations
+
 import matplotlib as mp
 import matplotlib.patches as mp_patches
+import matplotlib.transforms as mp_transforms
 import numpy as np
+from matplotlib.axes import Axes
 
 from rnavigate import data, styles
+
+FONT_PROPERTIES = ("family", "size", "weight", "style", "variant", "stretch")
+
+
+def _check_font(font: dict | None) -> dict:
+    """Return `font` as a dictionary, raising if it has an unknown property."""
+    if font is None:
+        return {}
+    if not isinstance(font, dict):
+        raise ValueError(
+            f"font must be a dictionary of font properties, got {font!r}. "
+            f"Allowed properties: {', '.join(FONT_PROPERTIES)}."
+        )
+    for key in font:
+        if key not in FONT_PROPERTIES:
+            raise ValueError(
+                f"Unknown font property {key!r}. "
+                f"Allowed properties: {', '.join(FONT_PROPERTIES)}."
+            )
+    return font
+
+
+def _clip_span(start, end, mn, mx):
+    """Clip a span of nucleotides to the region, as edges, or None if outside."""
+    start, end = min(start, end), max(start, end)
+    if end < mn or start > mx:
+        return None
+    return max(start, mn) - 0.5, min(end, mx) + 0.5
+
+
+class _TrackYTransform(mp_transforms.Affine2DBase):
+    """Maps y to an origin (a data value or axes fraction) plus y inches or data units.
+
+    The matrix is computed when it is used, so it follows changes to the axes limits,
+    the axes position, and the figure size.
+    """
+
+    def __init__(self, ax, y, coords, unit):
+        super().__init__()
+        self._ax = ax
+        self._y = y
+        self._coords = coords
+        self._unit = unit
+        self._mtx = None
+        self.set_children(ax.transData, ax.transAxes, ax.figure.dpi_scale_trans)
+
+    def get_matrix(self):
+        if self._invalid or self._mtx is None:
+            if self._coords == "data":
+                origin_transform = self._ax.transData
+            else:
+                origin_transform = self._ax.transAxes
+            origin = origin_transform.transform((0, self._y))[1]
+            if self._unit == "inch":
+                scale_transform = self._ax.figure.dpi_scale_trans
+            else:
+                scale_transform = self._ax.transData
+            (_, y0), (_, y1) = scale_transform.transform([(0, 0), (0, 1)])
+            self._mtx = np.array([[1.0, 0.0, 0.0], [0.0, y1 - y0, origin], [0, 0, 1]])
+            self._inverted = None
+            self._invalid = 0
+        return self._mtx
+
+
+def track_transform(
+    ax: Axes, y: float, coords: str = "data", unit: str = "data"
+) -> mp_transforms.Transform:
+    """Get a transform for drawing track bands along the x-axis of a plot.
+
+    The transform maps (nucleotide, y) to display coordinates. Nucleotides are in data
+    units. y is measured from an origin, `y`, in `unit`.
+
+    Parameters
+    ----------
+    ax : matplotlib.axes.Axes
+        The axes to draw the tracks on.
+    y : float
+        The origin of the y-axis: a data value if `coords` is "data", or a fraction of
+        the axes height if `coords` is "axes".
+    coords : "data" or "axes", defaults to "data"
+        The coordinate system of `y`.
+    unit : "inch" or "data", defaults to "data"
+        The unit of y-values drawn with the transform: inches, or data units of `ax`.
+
+    Returns
+    -------
+    matplotlib.transforms.Transform
+        The transform. It follows later changes to the axes limits and figure size.
+
+    Raises
+    ------
+    ValueError
+        If `coords` or `unit` is not one of the options above.
+    """
+    if coords not in ("data", "axes"):
+        raise ValueError(f'coords must be "data" or "axes", got {coords!r}')
+    if unit not in ("inch", "data"):
+        raise ValueError(f'unit must be "inch" or "data", got {unit!r}')
+    if coords == "data" and unit == "data":
+        return mp_transforms.Affine2D().translate(0, y) + ax.transData
+    return mp_transforms.blended_transform_factory(
+        ax.transData, _TrackYTransform(ax, y, coords, unit)
+    )
 
 
 # 1-dimensional x-axis tracks
 def plot_sequence_track(
-    ax,
-    sequence,
-    yvalue=-0.05,
-    height=0.05,
-    ytrans="data",
-    verticalalignment="bottom",
-    region="all",
-):
-    """Plot a sequence track along the x-axis of a plot.
+    ax: Axes,
+    sequence: str | data.Sequence,
+    transform: mp_transforms.Transform,
+    offset: float,
+    height: float,
+    region: tuple[int, int] | str = "all",
+    font: dict | None = None,
+) -> None:
+    """Plot a sequence track into a band along the x-axis of a plot.
 
     Parameters
     ----------
     ax : matplotlib.axes.Axes
         The axes to plot the sequence track on.
-    sequence : str
+    sequence : str or rnavigate.data.Sequence
         The sequence to plot.
-    yvalue : float, defaults to -0.05
-        The y-value of the sequence track.
-    height : float, defaults to 0.05
-        The height of the sequence track.
-    ytrans : "data" or "axes", defaults to "data"
-        The y-axis coordinate system.
-    verticalalignment : "top" or "bottom", defaults to "bottom"
-        The vertical alignment of the sequence track.
+    transform : matplotlib.transforms.Transform
+        Maps (nucleotide, y) to display coordinates. See `track_transform`.
+    offset : float
+        The bottom edge of the band, in the y units of `transform`.
+    height : float
+        The height of the band, in the y units of `transform`. Letters sit on the
+        band's bottom edge. A negative height draws the band down from `offset`, with
+        letters hanging from it.
     region : list of 2 int, defaults to "all"
         Start and end positions of the region to plot. If "all", plot the entire
         sequence.
+    font : dict, optional
+        Matplotlib font properties for the letters: "family", "size", "weight",
+        "style", "variant", or "stretch". Defaults are 4 pt bold monospace. Has no
+        effect when the sequence bar style is "bars".
+
+    Returns
+    -------
+    None
+
+    Raises
+    ------
+    ValueError
+        If `font` has a property not listed above.
     """
+    font = _check_font(font)
     style = styles.settings["sequence_bar"]
     ymin, ymax = ax.get_ylim()
-    if ytrans == "axes":
-        yvalue = (ymax - ymin) * yvalue + ymin
-        height = (ymax - ymin) * height
 
     sequence = data.Sequence(sequence)
     mn, mx = sequence.get_region(region)
     sequence = sequence.sequence[mn - 1 : mx]
 
     if style == "alphabet":
+        font_prop = mp.font_manager.FontProperties(
+            **{"family": "monospace", "style": "normal", "weight": "bold", "size": "4"}
+            | font
+        )
+        verticalalignment = "bottom" if height >= 0 else "top"
         for i, nt in enumerate(sequence):
-            # set font style and colors for each nucleotide
-            font_prop = mp.font_manager.FontProperties(
-                family="monospace", style="normal", weight="bold", size="4"
-            )
-            col = styles.get_nt_color(nt)
             ax.text(
                 i + mn,
-                yvalue,
+                offset,
                 nt,
                 fontproperties=font_prop,
-                color=col,
+                color=styles.get_nt_color(nt),
                 horizontalalignment="center",
                 verticalalignment=verticalalignment,
+                transform=transform,
             )
     if style == "bars":
         sequence = list(sequence)
@@ -68,25 +187,32 @@ def plot_sequence_track(
         heights = np.full(len(sequence), height / 2)
         heights *= is_uppercase + 1
         heights *= np.char.not_equal(sequence, "-")
-        if verticalalignment == "top":
-            heights *= -1
         x = np.arange(mn, mx + 1)
         ax.bar(
-            x, heights, bottom=yvalue, width=1, color=colors, ec="none", clip_on=False
+            x,
+            heights,
+            bottom=offset,
+            width=1,
+            color=colors,
+            ec="none",
+            clip_on=False,
+            transform=transform,
         )
     ax.set_ylim(ymin, ymax)
 
 
 def plot_annotation_track(
-    ax,
-    annotation,
-    yvalue,
-    height,
-    mode,
-    region="all",
-    ytrans="data",
-):
-    """Plot an annotation track along the x-axis of a plot.
+    ax: Axes,
+    annotation: data.Annotation,
+    transform: mp_transforms.Transform,
+    offset: float,
+    height: float,
+    region: tuple[int, int] | str = "all",
+) -> None:
+    """Plot an annotation track into a band along the x-axis of a plot.
+
+    Sites, spans, and groups are drawn as thick lines through the middle of the band.
+    Primers are drawn as arrows.
 
     Parameters
     ----------
@@ -94,64 +220,51 @@ def plot_annotation_track(
         The axes to plot the annotation track on.
     annotation : rnavigate.data.Annotation
         The annotation to plot.
-    yvalue : float
-        The y-value of the annotation track.
+    transform : matplotlib.transforms.Transform
+        Maps (nucleotide, y) to display coordinates. See `track_transform`.
+    offset : float
+        The bottom edge of the band, in the y units of `transform`.
     height : float
-        The height of the annotation track.
-    mode : "track" or "bar"
-        The annotation mode.
+        The height of the band, in the y units of `transform`.
     region : list of 2 int, defaults to "all"
         Start and end positions of the region to plot. If "all", plot the entire
         sequence.
-    ytrans : "data" or "axes", defaults to "data"
-        The y-axis coordinate system.
+
+    Returns
+    -------
+    None
     """
     mn, mx = annotation.get_region(region)
-    if ytrans == "axes":
-        ymin, ymax = ax.get_ylim()
-        yvalue = (ymax - ymin) * yvalue + ymin
-        height = (ymax - ymin) * height
     color = annotation.color
-    modes = ["track", "bar"]
+    yvalue = offset + height / 2
 
-    def plot_track(*s, alpha=1):
-        start, end = min(s), max(s)
-        if end < mn or start > mx:
+    def plot_span(start, end, alpha=1):
+        span = _clip_span(start, end, mn, mx)
+        if span is None:
             return
-        if end > mx:
-            end = mx
-        if start < mn:
-            start = mn
-        start -= 0.5
-        end += 0.5
-        if mode == "track":
-            ax.plot(
-                [start, end],
-                [yvalue] * 2,
-                color=color,
-                alpha=alpha,
-                lw=5,
-                solid_capstyle="butt",
-                clip_on=False,
-            )
-        elif mode == "bar" and len(s) == 2:
-            ax.axvspan(start - 0.5, end + 0.5, fc=color, ec="none", alpha=0.1)
-        elif mode == "bar" and len(s) == 1:
-            ax.axvline(start + 0.5, color=color, ls=":")
+        ax.plot(
+            span,
+            [yvalue] * 2,
+            color=color,
+            alpha=alpha,
+            lw=5,
+            solid_capstyle="butt",
+            clip_on=False,
+            transform=transform,
+        )
 
-    assert mode in modes, f"annotation mode must be one of: {modes}"
     a_type = annotation.annotation_type
-    if a_type == "spans" or (a_type == "primers" and mode == "bar"):
+    if a_type == "spans":
         for start, end in annotation:
-            plot_track(start, end)
+            plot_span(start, end)
     elif a_type == "sites":
         for site in annotation.data["site"]:
-            plot_track(site)
+            plot_span(site, site)
     elif a_type == "group":
         sites = annotation.data["site"]
-        plot_track(min(sites), max(sites), alpha=0.5)
+        plot_span(min(sites), max(sites), alpha=0.5)
         for site in sites:
-            plot_track(site)
+            plot_span(site, site)
     elif a_type == "primers":
         for start, end in annotation:
             if start > end:
@@ -169,35 +282,103 @@ def plot_annotation_track(
                 head_width=height * 0.8,
                 head_length=3,
                 length_includes_head=True,
+                transform=transform,
             )
 
 
-def plot_domain_track(ax, spans, yvalue, height, region="all", ytrans="data"):
-    """Plot a domain track along the x-axis of a plot.
+def plot_annotation_bars(
+    ax: Axes, annotation: data.Annotation, region: tuple[int, int] | str = "all"
+) -> None:
+    """Plot an annotation as vertical bars spanning the height of a plot.
+
+    Spans and primers are drawn as shaded regions, sites as dotted lines, and groups
+    as a shaded region with a dotted line at each site. This is not a track: it draws
+    over the plot's data area.
+
+    Parameters
+    ----------
+    ax : matplotlib.axes.Axes
+        The axes to plot the annotation on.
+    annotation : rnavigate.data.Annotation
+        The annotation to plot.
+    region : list of 2 int, defaults to "all"
+        Start and end positions of the region to plot. If "all", plot the entire
+        sequence.
+
+    Returns
+    -------
+    None
+    """
+    mn, mx = annotation.get_region(region)
+    color = annotation.color
+
+    def plot_span(start, end):
+        span = _clip_span(start, end, mn, mx)
+        if span is not None:
+            ax.axvspan(span[0] - 0.5, span[1] + 0.5, fc=color, ec="none", alpha=0.1)
+
+    def plot_site(site):
+        span = _clip_span(site, site, mn, mx)
+        if span is not None:
+            ax.axvline(span[0] + 0.5, color=color, ls=":")
+
+    a_type = annotation.annotation_type
+    if a_type in ("spans", "primers"):
+        for start, end in annotation:
+            plot_span(start, end)
+    elif a_type == "sites":
+        for site in annotation.data["site"]:
+            plot_site(site)
+    elif a_type == "group":
+        sites = annotation.data["site"]
+        plot_span(min(sites), max(sites))
+        for site in sites:
+            plot_site(site)
+
+
+def plot_domain_track(
+    ax: Axes,
+    spans: data.Annotation,
+    transform: mp_transforms.Transform,
+    offset: float,
+    height: float,
+    region: tuple[int, int] | str = "all",
+    font: dict | None = None,
+) -> None:
+    """Plot a domain track into a band along the x-axis of a plot.
+
+    Each domain is a box filling the band, labelled with its name.
 
     Parameters
     ----------
     ax : matplotlib.axes.Axes
         The axes to plot the domain track on.
-    spans : rnavigate.data.Spans
-        The spans to plot.
-    yvalue : float
-        The y-value of the domain track.
+    spans : rnavigate.data.Annotation
+        The domain spans to plot.
+    transform : matplotlib.transforms.Transform
+        Maps (nucleotide, y) to display coordinates. See `track_transform`.
+    offset : float
+        The bottom edge of the band, in the y units of `transform`.
     height : float
-        The height of the domain track.
+        The height of the band, in the y units of `transform`.
     region : list of 2 int, defaults to "all"
         Start and end positions of the region to plot. If "all", plot the entire
         sequence.
-    ytrans : "data" or "axes", defaults to "data"
-        The y-axis coordinate system.
+    font : dict, optional
+        Matplotlib font properties for the domain names: "family", "size", "weight",
+        "style", "variant", or "stretch". The default size is 9 pt.
+
+    Returns
+    -------
+    None
+
+    Raises
+    ------
+    ValueError
+        If `font` has a property not listed above.
     """
+    font = _check_font(font)
     mn, mx = spans.get_region(region)
-    text_height = height
-    if ytrans == "axes":
-        ymin, ymax = ax.get_ylim()
-        yvalue = (ymax - ymin) * yvalue + ymin
-        height = (ymax - ymin) * height
-        text_height = 6
     name = spans.name
     color = spans.color
     for start, end in spans:
@@ -206,22 +387,24 @@ def plot_domain_track(ax, spans, yvalue, height, region="all", ytrans="data"):
         start = max([mn, start])
         end = min([mx, end])
         rect = mp_patches.Rectangle(
-            xy=(start - 0.5, yvalue),
+            xy=(start - 0.5, offset),
             width=end - start + 1,
             height=height,
             linewidth=1,
             edgecolor="black",
             facecolor=color,
             clip_on=False,
+            transform=transform,
         )
         ax.add_patch(rect)
         ax.text(
             x=(end - start) / 2 + start,
-            y=yvalue + height / 2,
+            y=offset + height / 2,
             s=name,
             zorder=25,
             horizontalalignment="center",
             verticalalignment="center",
-            fontdict={"size": text_height * 1.5},
+            fontdict={"size": 9} | font,
             clip_on=False,
+            transform=transform,
         )

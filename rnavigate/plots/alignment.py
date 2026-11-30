@@ -49,7 +49,14 @@ class Alignment(plots.Plot):
         alignment1 = alignment.alignment1
         self.region = (1, len(alignment1))
         ax.set(xlim=(0, len(alignment1) + 1), ylim=(-5, 5), yticks=[])
-        plots.plot_sequence_alignment(ax, alignment, label)
+        plots.plot_sequence_alignment(
+            ax,
+            alignment,
+            label,
+            plots.track_transform(ax, 0, coords="data", unit="data"),
+            offset=-5,
+            height=10,
+        )
         for spine in ["top", "bottom", "left", "right"]:
             ax.spines[spine].set_color(None)
 

@@ -13,9 +13,11 @@ from rnavigate.plots.functions.functions import (
     plot_sequence_alignment,
 )
 from rnavigate.plots.functions.tracks import (
+    plot_annotation_bars,
     plot_annotation_track,
     plot_domain_track,
     plot_sequence_track,
+    track_transform,
 )
 from rnavigate.plots.functions.ss import (
     plot_annotation_ss,
@@ -44,9 +46,11 @@ __all__ = [
     "plot_profile_bars",
     "plot_profile_skyline",
     "plot_sequence_alignment",
+    "plot_annotation_bars",
     "plot_annotation_track",
     "plot_domain_track",
     "plot_sequence_track",
+    "track_transform",
     "plot_annotation_ss",
     "plot_basepairs_ss",
     "plot_interactions_ss",

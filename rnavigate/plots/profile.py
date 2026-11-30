@@ -158,41 +158,50 @@ class Profile(plots.Plot):
         domains_track = 3 * track_unit * (domains is not None)
         sequence_track = track_unit * seqbar
         self.track_height = sequence_track + annotations_track + domains_track
+        transform = plots.track_transform(ax, 0, coords="data", unit="data")
+
+        def axes_band(bottom, height):
+            """Convert a band in axes fractions to data units at the current ylim."""
+            ymin, ymax = ax.get_ylim()
+            return ymin + bottom * (ymax - ymin), height * (ymax - ymin)
+
         if seqbar:
             plots.plot_sequence_track(
-                ax=ax,
-                sequence=profile.sequence,
-                yvalue=self.track_height * -1,
-                height=sequence_track,
+                ax,
+                profile.sequence,
+                transform,
+                *axes_band(-self.track_height, sequence_track),
                 region=self.region,
-                ytrans="axes",
             )
             self.add_colorbar_args(styles.get_nt_cmap())
         if domains is not None:
             for domain in domains:
                 plots.plot_domain_track(
-                    ax=ax,
-                    spans=domain,
-                    yvalue=sequence_track - self.track_height,
-                    height=domains_track,
+                    ax,
+                    domain,
+                    transform,
+                    *axes_band(sequence_track - self.track_height, domains_track),
                     region=self.region,
-                    ytrans="axes",
                 )
         for i, annotation in enumerate(annotations):
-            plots.plot_annotation_track(
-                ax=ax,
-                annotation=annotation,
-                mode=annotations_mode,
-                yvalue=(
-                    sequence_track
-                    + domains_track
-                    - self.track_height
-                    + (i + 0.5) * (2 * track_unit)
-                ),
-                height=2 * track_unit,
-                ytrans="axes",
-                region=self.region,
-            )
+            if annotations_mode == "track":
+                bottom = (sequence_track + domains_track - self.track_height) + i * (
+                    2 * track_unit
+                )
+                plots.plot_annotation_track(
+                    ax,
+                    annotation,
+                    transform,
+                    *axes_band(bottom, 2 * track_unit),
+                    region=self.region,
+                )
+            elif annotations_mode == "bar":
+                plots.plot_annotation_bars(ax, annotation, region=self.region)
+            else:
+                raise ValueError(
+                    'annotations_mode must be "track" or "bar", '
+                    f"got {annotations_mode!r}"
+                )
 
         self.i += 1
         ylabel = column.replace("_", " ")
