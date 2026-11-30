@@ -144,7 +144,7 @@ def __getattr__(name):  # pylint: disable=invalid-name
             pairmap=str(rnasep_dir / "example4-rnasep-pairmap.txt"),
             ringmap=str(rnasep_dir / "example4-rnasep.corrs"),
         )
-    if name in ["linezolid", "quinoxoline", "methyl"]:
+    if name in ["linezolid", "quinaxoline", "methyl"]:
         global _rrna_fragmap_common
         if _rrna_fragmap_common is None:
             _rrna_fragmap_common = rnav.Sample(
