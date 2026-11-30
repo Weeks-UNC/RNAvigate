@@ -126,6 +126,7 @@ def resolve_data(value, data_class=data.Sequence, sample=None, alignment=None):
         if not isinstance(value, data_class):
             raise ValueError(f"{value} is not {data_class}")
     elif isinstance(value, dict):
+        value = dict(value)
         if "sequence" in value:
             value["sequence"] = get_sequence(value["sequence"], sample)
         value = data_class.resolve_from_dict(value, sample)

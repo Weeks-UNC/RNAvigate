@@ -21,6 +21,9 @@
   to `plot_sequence_track()` and `plot_domain_track()`
 - an invalid `annotation_mode` / `annotations_mode` with annotations now raises
   `ValueError` instead of `AssertionError`
+- fixes `profile=` and `interactions=` dicts with a `"sequence"` key being changed by
+  plotting: the dict kept the first sample's resolved sequence, so later samples (and
+  later calls) positioned `exclude_nts`/`isolate_nts` against the first sample's data
 - fixes bar-mode annotation spans (`annotation_mode="bar"`, `annotations_mode="bar"`)
   covering an extra 0.5 nt on each side: a span from 1 to 12 now covers 0.5 to 12.5
 - adds `rnavigate.plots.track_stack.TrackStack`, one model for the tracks drawn along

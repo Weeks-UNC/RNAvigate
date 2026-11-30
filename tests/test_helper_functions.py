@@ -99,3 +99,21 @@ def test_plot_skyline_with_annotations_list(tpp):
     )
 
     assert isinstance(result, rnav.plots.Skyline)
+
+
+def test_profile_dict_is_left_unchanged(rnasep_1, rnasep_2):
+    """Resolving a profile dict with a "sequence" key for several samples must
+    leave the caller's dict unchanged, so each sample resolves the keyword from
+    its own data.
+    """
+    profile = {"profile": "shapemap", "sequence": "shapemap", "isolate_nts": [10]}
+
+    rnav.helper_functions.PlottingArgumentParser(
+        samples=[rnasep_1, rnasep_2], labels=None, profile=profile
+    )
+
+    assert profile == {
+        "profile": "shapemap",
+        "sequence": "shapemap",
+        "isolate_nts": [10],
+    }
