@@ -360,7 +360,7 @@ Extends `matplotlib.cm.ScalarMappable`. Supports normalization strategies: `"min
 
 #### `track_stack.py` — `TrackStack`
 
-One stack model for every plot that draws tracks along its nucleotide axis (ADR 0006).
+One stack model for every plot that draws tracks along its nucleotide axis.
 `TrackStack(tracks, seqbar, domains, annotations)` takes resolved track dictionaries
 plus the shorthand arguments, fills default heights (sequence 2, annotations 2,
 domains 3, profile 3 track height units) and labels, puts the shorthand tracks below

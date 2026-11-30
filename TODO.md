@@ -25,7 +25,7 @@
   <!-- Its docstring says `sample` is optional, but it calls `sample.get_data(...)`
        before anything else and catches only ValueError, so sample=None raises
        AttributeError even for a literal sequence string or a Sequence object.
-       Found while implementing projected sequence tracks (ticket 13). -->
+       Found while implementing projected sequence tracks. -->
 
 ---
 
@@ -78,9 +78,7 @@
 
 ### Data & I/O
 
-- [ ] Tracks (1-D heatmaps) that show continuous data along the x-axis.
-  <!-- Profile tracks (`{"profile": ...}` in `tracks=`) work on `plot_arcs`; still
-       to come on `plot_profile`, `plot_skyline`, `plot_circle`, and `plot_tracks`. -->
+- [x] Tracks (1-D heatmaps) that show continuous data along the x-axis.
 - [ ] MSA (Multiple Sequence Alignment) tracks
 - [ ] Annotations: support input/output file formats (issue #36)
   <!-- Priority format: GenBank (exported from SnapGene), parseable with
@@ -138,6 +136,21 @@
 
 ---
 
+## Breaking Changes (next major version)
+
+> Changes deliberately deferred to a major version bump because they break existing
+> user code. Each needs a changelog entry and docs/notebook updates when it lands.
+
+- [ ] Remove `seqbar=`, `domains=`, and `annotations=` from `plot_arcs`,
+  `plot_profile`, and `plot_skyline` in favor of `tracks=`
+  <!-- They are supported shorthand for default tracks, drawn below the track
+       dictionaries. Before removal: decide whether a minor release emits
+       DeprecationWarning first; give annotation_mode="bar" a new home (track
+       dictionaries are always tracks); decide whether removing annotations= here but
+       keeping it on plot_ss and plot_linreg (where it highlights nucleotides) is
+       acceptable, and whether plot_circle's annotations= (also track shorthand) goes
+       with them. -->
+
 ## Documentation
 
 - [ ] Numpy-style docstrings across all public classes and functions
@@ -149,7 +162,9 @@
 - [ ] Live example notebook with small bundled dataset for new-user onboarding (issue #40)
   <!-- New users struggle to distinguish placeholder names from real API calls.
        A minimal executable notebook with real data would lower the entry barrier. -->
-- [ ] Guide: resizing plots (domains, seqbar, etc.) (issue #40)
+- [x] Guide: resizing plots (domains, seqbar, etc.) (issue #40)
+  <!-- Covered by the tracks guide (docs/source/guides/tracks.ipynb): tracks are a fixed
+       1/16 in per height unit, and `font` resizes track text. -->
 - [ ] Guide: exporting and saving plots; mention drag-to-PowerPoint shortcut (issue #40)
 - [ ] Guide: extracting sequence/dotbracket for a sub-region (issue #40)
   <!-- Already works: sample.get_data("ss").sequence[100:150] and

@@ -4,21 +4,22 @@ Each case draws a plot that uses the track primitives and records every artist's
 geometry in display coordinates (pixels at the figure's dpi), with text strings,
 font sizes, and y-tick labels, for every axes and inset axes.
 
-Ticket 10 recorded the snapshot from the code before the primitives moved to the
-band form (commit 1f0e81c), with two intended changes applied first: bar-mode
-annotation spans cover each nucleotide i from i - 0.5 to i + 0.5, and the
-alignment's second sequence sits on the bottom edge of its row. Ticket 11
-re-recorded it after these intended changes: arc-plot tracks drawn by the track
-stack in 1/16-in units with labels drawn as text and tick marks (not y ticks), the
-top panel lifted above the stack, sequence letters centered in their band (every
-plot), the SM sequence in a 2-unit band inside the axes' bottom edge, and the `plot_arcs_compare` alignment
-in a 6-unit band with the second sequence's numbers on an inset axes. Ticket 14
-re-recorded the profile cases after profile-plot tracks moved to the track stack:
-1/16-in units down from the axes' bottom edge, in stack order, with track labels,
-and the nucleotide axis moved outward below the stack. Ticket 16 re-recorded the
-skyline cases the same way, with the stack drawn once below the overlaid lines.
+The snapshot was first recorded from the code before the primitives moved to the band
+form, with two intended changes applied first: bar-mode annotation spans cover each
+nucleotide i from i - 0.5 to i + 0.5, and the alignment's second sequence sits on the
+bottom edge of its row. It was re-recorded for each later intended change:
 
-The snapshot goes stale when a later ticket changes track geometry on purpose.
+- arc-plot tracks drawn by the track stack in 1/16-in units, with labels drawn as text
+  and tick marks (not y ticks), the top panel lifted above the stack, sequence letters
+  centered in their band (every plot), the SM sequence in a 2-unit band inside the
+  axes' bottom edge, and the `plot_arcs_compare` alignment in a 6-unit band with the
+  second sequence's numbers on an inset axes
+- profile-plot tracks drawn by the track stack: 1/16-in units down from the axes'
+  bottom edge, in stack order, with track labels, and the nucleotide axis moved
+  outward below the stack
+- the skyline cases the same way, with the stack drawn once below the overlaid lines
+
+The snapshot goes stale when a later change moves track geometry on purpose.
 `record_snapshot()` writes a new one from the current code.
 """
 
