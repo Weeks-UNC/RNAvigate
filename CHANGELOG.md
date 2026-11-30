@@ -68,6 +68,18 @@
 - adds `TrackStack.grouped()`, which orders every sample's tracks into track groups
   and plans their brackets (`TrackStack.brackets`); `draw_linear()` draws brackets
   and group labels left of the track labels
+- adds `tracks=` and `group_by` to `plot_skyline()`: every sample's tracks are drawn
+  once below the overlaid lines, grouped as on `plot_tracks()` (by track or by
+  sample, under bracketed group labels, with the sample labels as plain text). The
+  `annotations=`, `domains=`, and `seqbar=` tracks come from the first sample, below
+  the track dictionaries; an invalid `group_by` raises `ValueError`
+- adds `track_labels` to `plots.Skyline` (`plot_kwargs={"track_labels": False}` on
+  `plot_skyline()` hides every track label and bracket)
+- adds `Skyline.plot_tracks()`, called once after the per-sample `plot_data()` calls,
+  which draws every sample's tracks
+- (API CHANGE) `Skyline.plot_data()` draws one sample's lines only: `annotations`,
+  `domains`, `seqbar`, and `annotations_mode` move to `Skyline.plot_tracks()`, and
+  `Skyline.track_height` is removed
 - (API CHANGE) removes `AP.plot_data(track_height=)`; `plot_arcs_compare()` now
   reserves its middle area with an internal gap track through `AP.plot_data(tracks=)`
 - (API CHANGE) removes `track_height`, `yticks`, and `ylabels` from `AP.set_axis()`;
@@ -92,6 +104,11 @@
     (the first annotation used to sit lowest), then domains, then the sequence. The
     bottom margin and the gap between rows grow by the stack's height, so the stack
     is not clipped
+  - skyline-plot tracks (`plot_skyline()`) are labelled by default, as on profile
+    plots, and are a fixed physical size (1/16 in per unit) below the axes, in track
+    stack order (the first annotation used to sit lowest). The bottom margin grows by
+    the stack's height and the left margin by the widest label; the stack used to be
+    sized as a fraction of the axes height
   - the `plot_shapemapper()` sequence row is a 1/8-in band along the bottom edge of the
     profile axes, with centered letters (letters sat on the axes' bottom edge)
   - the `plot_alignment()` and `plot_arcs_compare()` sequence rows have centered

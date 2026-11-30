@@ -63,6 +63,7 @@ tests/                       # pytest test suite
 │   ├── test_profile_tracks.py  # Profile-plot track stacks and tracks=
 │   ├── test_track_stack.py     # TrackStack model: bands, shorthand, grouped
 │   ├── test_tracks_plot.py     # plot_tracks / plots.Tracks
+│   ├── test_skyline_tracks.py  # plot_skyline(tracks=, group_by=)
 │   ├── track_helpers.py        # Shared helpers for finding and measuring track artists
 │   └── track_geometry_snapshot.json.gz  # Snapshot for test_track_geometry.py
 └── analysis/
@@ -388,7 +389,7 @@ left of the widest bracketed label, each with its group label to its left.
 | `AP` | `arc.py` | Arc plot: semi-circular arcs (or flat-top pill shapes) connect *i/j* nucleotide interactions above/below a track stack drawn up from y = 0 in inches; top-panel artists are lifted by the stack height. |
 | `Circle` | `circle.py` | Nucleotide positions arranged in a circular layout: *i/j* interactions as chords, annotations as ring segments. |
 | `SS` | `ss.py` | Secondary structure diagram using pre-computed 2D coordinates. |
-| `Skyline` | `skyline.py` | Per-nucleotide skyline (step-bar) chart. |
+| `Skyline` | `skyline.py` | Per-nucleotide skyline (step-bar) chart, every sample's lines overlaid on one axes. `plot_data` draws one sample's lines; `plot_tracks`, called once after, draws every sample's tracks as one `TrackStack.grouped` stack down from the axes' bottom edge, with the nucleotide axis below it. |
 | `Profile` | `profile.py` | Per-nucleotide bar chart, with a track stack drawn down from the axes' bottom edge in inches; the nucleotide axis sits below the stack. |
 | `Tracks` | `tracks.py` | Track stacks only: per-sample and shared tracks along one nucleotide axis, no data area. Always one axes, exactly as tall as its `TrackStack.grouped` stack, with the nucleotide axis below it. |
 | `Heatmap` | `heatmap.py` | *i/j* interactions as 2D heatmap matrix. |

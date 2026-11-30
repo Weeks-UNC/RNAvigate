@@ -47,6 +47,16 @@ def test_plot_skyline(tpp):
     assert isinstance(result, plots.Skyline)
 
 
+def test_plot_skyline_tracks(rnasep_1, rnasep_2):
+    result = rnav.plot_skyline(
+        [rnasep_1, rnasep_2],
+        profile="shapemap",
+        tracks=[{"profile": "shapemap"}],
+        group_by="sample",
+    )
+    assert isinstance(result, plots.Skyline)
+
+
 def test_plot_shapemapper(rnasep_1):
     result = rnav.plot_shapemapper(rnasep_1, profile="shapemap")
     assert isinstance(result, plots.SM)

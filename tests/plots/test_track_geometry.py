@@ -15,7 +15,8 @@ plot), the SM sequence in a 2-unit band inside the axes' bottom edge, and the `p
 in a 6-unit band with the second sequence's numbers on an inset axes. Ticket 14
 re-recorded the profile cases after profile-plot tracks moved to the track stack:
 1/16-in units down from the axes' bottom edge, in stack order, with track labels,
-and the nucleotide axis moved outward below the stack.
+and the nucleotide axis moved outward below the stack. Ticket 16 re-recorded the
+skyline cases the same way, with the stack drawn once below the overlaid lines.
 
 The snapshot goes stale when a later ticket changes track geometry on purpose.
 `record_snapshot()` writes a new one from the current code.

@@ -345,8 +345,10 @@ def plot_skyline(
     sequence=None,
     annotations=None,
     domains=None,
+    tracks=None,
     # optional data display
     labels=None,
+    group_by="track",
     nt_ticks=(20, 5),
     columns=None,
     errors=None,
@@ -372,8 +374,56 @@ def plot_skyline(
         Annotations used to highlight regions or sites of interest
     domains : data keyword string or data object, defaults to None
         domains to label along x-axis
+    tracks : list of track dictionaries, defaults to None
+        Tracks drawn directly below the lines, top to bottom in list order, above
+        the tracks from `annotations`, `domains`, and `seqbar`, as in
+        `plot_tracks`: each dictionary draws one track per sample (one track if
+        "shared"), grouped by `group_by`. The nucleotide axis is drawn below the
+        whole stack. Each dictionary has exactly one type key:
+            {"profile": profile}
+                one colored cell per nucleotide, in the profile's own colors,
+                blank where the profile has no value; adds the profile's
+                colorbar. `profile` is anything `profile` accepts, including a
+                profile dictionary with filter options nested inside
+            {"domains": domains}
+                all domains in one track, as `domains`
+            {"annotations": annotation or list of annotations}
+                a list is overlaid in one track, later on top
+            {"sequence": True}
+                the plotting sequence
+            {"sequence": sequence}
+                a related sequence projected onto the plotting sequence through
+                their alignment; unaligned positions are blank
+            {"gap": n}
+                n track height units of empty space; takes no other keys
+        Optional keys (not on gaps):
+            "height" : positive number, in track height units (1/16 in).
+                Defaults: sequence 2, annotations 2, domains 3, profile 3
+            "label" : str. Defaults: the profile's colorbar title (else its
+                metric), "domains", the annotation names joined by ", ", or
+                "sequence". False, None, or "" hides the label; with
+                ``group_by="track"`` that blanks the group label and keeps the
+                bracket and sample labels. ``plot_kwargs={"track_labels": False}``
+                hides every label and bracket
+            "shared" : bool, defaults to False. If True, the track is resolved
+                once from the first sample and drawn once; otherwise each sample
+                gets a track of its own data
+            "font" : dict of matplotlib font properties ("family", "size",
+                "weight", "style", "variant", "stretch") for the domain names or
+                sequence letters; sequence and domain tracks only
+        The `annotations`, `domains`, and `seqbar` tracks are drawn once, from
+        the first sample.
     labels : list of str, defaults to sample.sample for each sample
-        list containing Labels to be used in plot legends
+        list containing Labels to be used in plot legends and as the sample
+        labels of the tracks
+    group_by : "track" or "sample", defaults to "track"
+        "track" puts each track dictionary's samples together, under a bracket
+        with the track's label and labelled by sample.
+        "sample" puts each sample's tracks together, under a bracket with the
+        sample's label and labelled by track. Shared tracks listed before the
+        first per-sample track go above every sample, the rest below.
+        A group of one track has no bracket and is labelled
+        "<group label>: <inner label>"; a shared track keeps its plain label.
     nt_ticks : tuple of two integers, defaults to (20, 5)
         first integer is the gap between major tick marks
         second integer is the gap between minor tick marks
@@ -391,12 +441,18 @@ def plot_skyline(
     colorbars : bool, defaults to True
         Whether to plot color scales for per-nucleotide data
     plot_kwargs : dictionary, defaults to {}
-        Keyword-arguments passed to matplotlib.pyplot.subplots
+        Keyword-arguments passed to rnavigate.plots.Skyline (e.g. "track_labels")
+        and matplotlib.pyplot.subplots
 
     Returns
     -------
     rnavigate.plots.Skyline
         the skyline plot object
+
+    Raises
+    ------
+    ValueError
+        If `group_by` is not "track" or "sample".
     """
     profile_sequence = profile["profile"] if isinstance(profile, dict) else profile
     sequence = get_sequence(sequence, samples[0], profile_sequence)
@@ -407,6 +463,7 @@ def plot_skyline(
         profile=profile,
         annotations=annotations,
         domains=domains,
+        tracks=tracks,
     )
     plot_kwargs = _parse_plot_kwargs(plot_kwargs, "rnavigate.plots.Skyline")
     plot = plots.Skyline(
@@ -417,13 +474,24 @@ def plot_skyline(
     )
     for data_dict in parsed_args.data_dicts:
         plot.plot_data(
-            **data_dict,
+            profile=data_dict["profile"],
+            label=data_dict["label"],
             columns=columns,
             errors=errors,
             nt_ticks=nt_ticks,
-            annotations_mode=annotations_mode,
-            seqbar=seqbar,
         )
+    # the shorthand tracks are drawn once, from the first sample
+    first = parsed_args.data_dicts[0]
+    plot.plot_tracks(
+        sample_tracks=[data_dict["tracks"] for data_dict in parsed_args.data_dicts],
+        labels=parsed_args.labels,
+        sequence=first["profile"].sequence,
+        domains=first["domains"],
+        annotations=first["annotations"],
+        seqbar=seqbar,
+        group_by=group_by,
+        annotations_mode=annotations_mode,
+    )
     plot.set_figure_size()
     if colorbars:
         plot.plot_colorbars()
