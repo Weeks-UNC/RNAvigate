@@ -33,6 +33,15 @@ def test_plot_profile_with_tracks(tpp):
     assert isinstance(result, plots.Profile)
 
 
+def test_plot_tracks(rnasep_1, rnasep_2):
+    result = rnav.plot_tracks(
+        [rnasep_1, rnasep_2],
+        [{"sequence": True, "shared": True}, {"profile": "shapemap"}, {"gap": 1}],
+        group_by="sample",
+    )
+    assert isinstance(result, plots.Tracks)
+
+
 def test_plot_skyline(tpp):
     result = rnav.plot_skyline([tpp], profile="dmsmap")
     assert isinstance(result, plots.Skyline)

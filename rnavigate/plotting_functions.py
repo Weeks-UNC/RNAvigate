@@ -15,6 +15,7 @@ __all__ = [
     "plot_shapemapper",
     "plot_skyline",
     "plot_profile",
+    "plot_tracks",
     "plot_alignment",
     "plot_arcs",
     "plot_arcs_compare",
@@ -566,6 +567,178 @@ def plot_profile(
             annotations_mode=annotations_mode,
             nt_ticks=nt_ticks,
         )
+    plot.set_figure_size()
+    if colorbars:
+        plot.plot_colorbars()
+    return plot
+
+
+def plot_tracks(
+    # required
+    samples,
+    tracks,
+    # optional data inputs
+    sequence=None,
+    annotations=None,
+    domains=None,
+    # optional data display
+    labels=None,
+    group_by="track",
+    seqbar=True,
+    nt_ticks=(20, 5),
+    region="all",
+    # optional plot display
+    colorbars=True,
+    plot_kwargs=None,
+):
+    """Plots every sample's tracks on one axes, with no arcs or bars.
+
+    Each track dictionary is drawn for every sample (once, if it is shared), along
+    one nucleotide axis drawn below the whole stack. Tracks are grouped by track or
+    by sample, each group under a bracket with a group label.
+
+    Parameters
+    ----------
+    samples : list of rnavigate Samples
+        samples used to retrieve data
+    tracks : list of track dictionaries
+        Tracks drawn top to bottom in list order, above the tracks from
+        `annotations`, `domains`, and `seqbar`. Required: an empty list raises.
+        Each dictionary draws one track per sample (one track if "shared") and has
+        exactly one type key:
+            {"profile": profile}
+                one colored cell per nucleotide, in the profile's own colors,
+                blank where the profile has no value; adds the profile's colorbar.
+                `profile` is a data keyword, a data object, or a profile
+                dictionary with filter options nested inside, e.g.
+                {"profile": {"profile": "shapemap", "exclude_nts": [1, 2]}}
+            {"domains": domains}
+                all domains in one track, as `domains`
+            {"annotations": annotation or list of annotations}
+                a list is overlaid in one track, later on top
+            {"sequence": True}
+                the plotting sequence
+            {"sequence": sequence}
+                a related sequence projected onto the plotting sequence through
+                their alignment: each aligned position shows the source's
+                nucleotide in its own color, and unaligned positions are blank.
+                `sequence` is a data keyword, a sequence string, or a data object
+            {"gap": n}
+                n track height units of empty space; takes no other keys. Drawn
+                once with ``group_by="track"``, once per sample with
+                ``group_by="sample"``
+        Optional keys (not on gaps):
+            "height" : positive number, in track height units (1/16 in).
+                Defaults: sequence 2, annotations 2, domains 3, profile 3
+            "label" : str. Defaults: the profile's colorbar title (else its
+                metric), "domains", the annotation names joined by ", ", or
+                "sequence" (the data keyword for a projected sequence given as
+                one). False, None, or "" hides the label; with
+                ``group_by="track"`` that blanks the group label and keeps the
+                bracket and sample labels. ``plot_kwargs={"track_labels": False}``
+                hides every label and bracket
+            "shared" : bool, defaults to False. If True, the track is resolved
+                once from the first sample and drawn once; otherwise each sample
+                gets a track of its own data
+            "font" : dict of matplotlib font properties ("family", "size",
+                "weight", "style", "variant", "stretch") for the domain names or
+                sequence letters; sequence and domain tracks only
+    sequence : data keyword str, data obj, or sequence str, optional
+        All data are mapped to this sequence before plotting. If a data keyword,
+        data from the first sample is used. Defaults to the first profile track's
+        profile from the first sample.
+    annotations : list of data keyword strings or data objects, defaults to []
+        Annotations drawn as one track each, from the first sample, below every
+        track dictionary
+    domains : data keyword string or data object, defaults to None
+        Domains drawn as one track, from the first sample, below the annotations
+    labels : list of strings, defaults to sample.sample for each sample
+        Sample labels
+    group_by : "track" or "sample", defaults to "track"
+        "track" puts each track dictionary's samples together, under a bracket
+        with the track's label and labelled by sample.
+        "sample" puts each sample's tracks together, under a bracket with the
+        sample's label and labelled by track. Shared tracks listed before the
+        first per-sample track go above every sample, the rest below.
+        A group of one track has no bracket and is labelled
+        "<group label>: <inner label>"; a shared track keeps its plain label.
+    seqbar : bool, defaults to ``True``
+        whether to draw the plotting sequence as the bottom track
+    nt_ticks : tuple of two integers, defaults to (20, 5)
+        first integer is the gap between major tick marks
+        second integer is the gap between minor tick marks
+    region : list of 2 integers, defaults to [1, length of sequence]
+        start and end positions to plot. 1-indexed, inclusive.
+    colorbars : bool, defaults to True
+        Whether to plot color scales for the tracks, one per distinct colormap
+    plot_kwargs : dictionary, defaults to {}
+        Keyword-arguments passed to rnavigate.plots.Tracks (e.g. "track_labels")
+        and matplotlib.pyplot.subplots. "rows" and "cols" are not allowed.
+
+    Returns
+    -------
+    rnavigate.plots.Tracks
+        the Tracks plot object
+
+    Raises
+    ------
+    ValueError
+        If `tracks` is empty or not a list, if there is no `sequence` and no
+        profile track, if `group_by` is not "track" or "sample", or if
+        `plot_kwargs` contains "rows" or "cols".
+    """
+    if not isinstance(tracks, list) or not tracks:
+        raise ValueError(
+            "plot_tracks needs a non-empty list of track dictionaries, e.g. "
+            f'tracks=[{{"profile": "shapemap"}}], got {tracks!r}.'
+        )
+    profiles = [
+        track["profile"]
+        for track in tracks
+        if isinstance(track, dict) and "profile" in track
+    ]
+    if sequence is None and not profiles:
+        raise ValueError(
+            "plot_tracks needs a plotting sequence: pass sequence=, or include a "
+            '{"profile": ...} track dictionary.'
+        )
+    if profiles:
+        default = profiles[0]
+        default = default["profile"] if isinstance(default, dict) else default
+    else:
+        default = None
+    sequence = get_sequence(sequence, samples[0], default)
+    parsed_args = PlottingArgumentParser(
+        samples=samples,
+        labels=labels,
+        alignment=sequence.null_alignment,
+        tracks=tracks,
+    )
+    # the shorthand tracks are shared: resolved from the first sample only
+    (shorthand,) = PlottingArgumentParser(
+        samples=parsed_args.samples[:1],
+        labels=parsed_args.labels[:1],
+        alignment=sequence.null_alignment,
+        annotations=annotations,
+        domains=domains,
+    ).data_dicts
+    plot_kwargs = _parse_plot_kwargs(plot_kwargs, "rnavigate.plots.Tracks")
+    plot = plots.Tracks(
+        num_samples=len(parsed_args.samples),
+        nt_length=sequence.length,
+        region=region,
+        **plot_kwargs,
+    )
+    plot.plot_data(
+        sample_tracks=[data_dict["tracks"] for data_dict in parsed_args.data_dicts],
+        labels=parsed_args.labels,
+        sequence=sequence,
+        domains=shorthand["domains"],
+        annotations=shorthand["annotations"],
+        seqbar=seqbar,
+        group_by=group_by,
+        nt_ticks=nt_ticks,
+    )
     plot.set_figure_size()
     if colorbars:
         plot.plot_colorbars()

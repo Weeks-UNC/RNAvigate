@@ -61,6 +61,8 @@ tests/                       # pytest test suite
 │   ├── test_plot_functions.py  # Smoke tests for all plot_*() functions
 │   ├── test_track_geometry.py  # Track artists match a recorded geometry snapshot
 │   ├── test_profile_tracks.py  # Profile-plot track stacks and tracks=
+│   ├── test_track_stack.py     # TrackStack model: bands, shorthand, grouped
+│   ├── test_tracks_plot.py     # plot_tracks / plots.Tracks
 │   ├── track_helpers.py        # Shared helpers for finding and measuring track artists
 │   └── track_geometry_snapshot.json.gz  # Snapshot for test_track_geometry.py
 └── analysis/
@@ -94,6 +96,7 @@ rnavigate/
 │   ├── ss.py                # SS (secondary structure drawing)
 │   ├── profile.py           # Profile plot
 │   ├── skyline.py           # Skyline plot
+│   ├── tracks.py            # Tracks plot (track stacks only, plot_tracks)
 │   ├── heatmap.py           # Heatmap
 │   ├── linreg.py            # LinReg (linear regression)
 │   ├── mol.py               # Mol (3D via py3Dmol)
@@ -167,7 +170,7 @@ graph TD
 
     subgraph PLOTS["plots/ — Visualization Layer"]
         P1["plots.py\nPlot (ABC) · ColorBar"]
-        P2["Plot subclasses\nAP · Circle · SS · Skyline\nProfile · Heatmap · LinReg\nMol · QC · ROC · SM\nDistHist · NtDist · Alignment"]
+        P2["Plot subclasses\nAP · Circle · SS · Skyline\nProfile · Heatmap · LinReg\nMol · QC · ROC · SM\nDistHist · NtDist · Alignment\nTracks"]
         P3["functions/\nDrawing primitives"]
     end
 
@@ -238,7 +241,7 @@ The `data_keyword_defaults` dict maps every recognized keyword string to a `data
 
 #### `plotting_functions.py` — `plot_*()` functions
 
-Sixteen high-level functions (`plot_arcs`, `plot_ss`, `plot_circle`, etc.). Each one:
+Seventeen high-level functions (`plot_arcs`, `plot_ss`, `plot_circle`, `plot_tracks`, etc.). Each one:
 
 1. Accepts `samples`, data keyword strings, and display options.
 2. Uses `PlottingArgumentParser` (from `helper_functions`) to resolve keywords → data objects and optionally align them to a common sequence.
@@ -368,6 +371,16 @@ tick mark and right-aligned text at the axes' left edge; it returns the label ar
 Each plot places its own nucleotide axis from `total_units`. Used by `AP` and
 `Profile`, one stack per axes.
 
+`TrackStack.grouped(sample_tracks, labels, group_by, seqbar, domains, annotations)`
+stacks every sample's tracks on one axes (used by `Tracks`). `group_by="track"` makes
+each track dictionary a group of every sample's track (shared tracks and gaps drawn
+once); `group_by="sample"` makes each sample's per-sample tracks and gaps a group, with
+shared tracks above or below every sample group by their place in the list. It sets
+each band's label to its inner label (sample label or track label) and plans a
+`Bracket` (group label, offset, height) over each group's non-gap tracks; a one-member
+group gets no bracket and a "<group>: <inner>" label. `draw_linear` draws the brackets
+left of the widest bracketed label, each with its group label to its left.
+
 #### Plot subclasses
 
 | Class | File | Description |
@@ -377,6 +390,7 @@ Each plot places its own nucleotide axis from `total_units`. Used by `AP` and
 | `SS` | `ss.py` | Secondary structure diagram using pre-computed 2D coordinates. |
 | `Skyline` | `skyline.py` | Per-nucleotide skyline (step-bar) chart. |
 | `Profile` | `profile.py` | Per-nucleotide bar chart, with a track stack drawn down from the axes' bottom edge in inches; the nucleotide axis sits below the stack. |
+| `Tracks` | `tracks.py` | Track stacks only: per-sample and shared tracks along one nucleotide axis, no data area. Always one axes, exactly as tall as its `TrackStack.grouped` stack, with the nucleotide axis below it. |
 | `Heatmap` | `heatmap.py` | *i/j* interactions as 2D heatmap matrix. |
 | `LinReg` | `linreg.py` | Linear regression scatter plot comparing two profiles. |
 | `Mol` | `mol.py` | Interactive 3D structure via py3Dmol (Jupyter widget). |
@@ -603,6 +617,7 @@ classDiagram
     class NucleotideDistribution
     class Alignment
     class SM
+    class Tracks
 
     Plot <|-- AP
     Plot <|-- Circle
@@ -618,6 +633,7 @@ classDiagram
     Plot <|-- NucleotideDistribution
     Plot <|-- Alignment
     Plot <|-- SM
+    Plot <|-- Tracks
 ```
 
 ### 5.3 Analysis Class Relationships

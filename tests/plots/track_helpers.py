@@ -57,3 +57,8 @@ def find_label(ax, text):
 def label_ticks(ax):
     """Track-label tick marks drawn on `ax`."""
     return [line for line in ax.lines if line.get_marker() == mp_markers.TICKLEFT]
+
+
+def brackets(ax):
+    """Track-group brackets drawn on `ax`: lines with arms pointing at the tracks."""
+    return [line for line in ax.lines if line.get_marker() == mp_markers.TICKRIGHT]

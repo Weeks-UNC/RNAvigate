@@ -13,6 +13,7 @@ from rnavigate.plots.roc import ROC
 from rnavigate.plots.skyline import Skyline
 from rnavigate.plots.sm import SM
 from rnavigate.plots.ss import SS
+from rnavigate.plots.tracks import Tracks
 
 from rnavigate.plots.functions import (
     get_contrasting_colors,
@@ -61,6 +62,7 @@ __all__ = [
     "Skyline",
     "SM",
     "SS",
+    "Tracks",
     "get_contrasting_colors",
     "adjust_spines",
     "clip_spines",

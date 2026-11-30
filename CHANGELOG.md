@@ -58,6 +58,16 @@
 - adds `rnavigate.plots.plot_profile_track()`: a profile as one colored cell per
   nucleotide in a track band, in the profile's own colors, blank where its values
   are missing or filtered out
+- adds `rnav.plot_tracks(samples, tracks)`: track stacks only, with no arcs or bars.
+  Every sample's tracks share one axes, grouped by track (`group_by="track"`, the
+  default) or by sample (`group_by="sample"`), each group under a bracket with a
+  group label, and the nucleotide axis below the whole stack. The figure is
+  0.03 in wide per nucleotide and exactly as tall as its tracks
+- adds `rnavigate.plots.Tracks`, the plot behind `plot_tracks()`: always one axes
+  (`rows`/`cols` raise), with `track_labels` to hide every label and bracket
+- adds `TrackStack.grouped()`, which orders every sample's tracks into track groups
+  and plans their brackets (`TrackStack.brackets`); `draw_linear()` draws brackets
+  and group labels left of the track labels
 - (API CHANGE) removes `AP.plot_data(track_height=)`; `plot_arcs_compare()` now
   reserves its middle area with an internal gap track through `AP.plot_data(tracks=)`
 - (API CHANGE) removes `track_height`, `yticks`, and `ylabels` from `AP.set_axis()`;

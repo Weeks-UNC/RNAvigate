@@ -25,6 +25,7 @@ from rnavigate.plotting_functions import (
     plot_shapemapper,
     plot_skyline,
     plot_ss,
+    plot_tracks,
 )
 from rnavigate import analysis
 from rnavigate import data
@@ -56,6 +57,7 @@ __all__ = [
     "plot_shapemapper",
     "plot_skyline",
     "plot_ss",
+    "plot_tracks",
     # modules
     "analysis",
     "data",

@@ -140,6 +140,14 @@ rnavigate.plots.track_stack module
    :undoc-members:
    :show-inheritance:
 
+rnavigate.plots.tracks module
+-----------------------------
+
+.. automodule:: rnavigate.plots.tracks
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 Module contents
 ---------------
 
