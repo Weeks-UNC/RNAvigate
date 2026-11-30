@@ -380,37 +380,41 @@ def plot_skyline(
         `plot_tracks`: each dictionary draws one track per sample (one track if
         "shared"), grouped by `group_by`. The nucleotide axis is drawn below the
         whole stack. Each dictionary has exactly one type key:
-            {"profile": profile}
-                one colored cell per nucleotide, in the profile's own colors,
-                blank where the profile has no value; adds the profile's
-                colorbar. `profile` is anything `profile` accepts, including a
-                profile dictionary with filter options nested inside
-            {"domains": domains}
-                all domains in one track, as `domains`
-            {"annotations": annotation or list of annotations}
-                a list is overlaid in one track, later on top
-            {"sequence": True}
-                the plotting sequence
-            {"sequence": sequence}
-                a related sequence projected onto the plotting sequence through
-                their alignment; unaligned positions are blank
-            {"gap": n}
-                n track height units of empty space; takes no other keys
+
+        {"profile": profile}
+            one colored cell per nucleotide, in the profile's own colors,
+            blank where the profile has no value; adds the profile's
+            colorbar. `profile` is anything `profile` accepts, including a
+            profile dictionary with filter options nested inside
+        {"domains": domains}
+            all domains in one track, as `domains`
+        {"annotations": annotation or list of annotations}
+            a list is overlaid in one track, later on top
+        {"sequence": True}
+            the plotting sequence
+        {"sequence": sequence}
+            a related sequence projected onto the plotting sequence through
+            their alignment; unaligned positions are blank
+        {"gap": n}
+            n track height units of empty space; takes no other keys
+
         Optional keys (not on gaps):
-            "height" : positive number, in track height units (1/16 in).
-                Defaults: sequence 2, annotations 2, domains 3, profile 3
-            "label" : str. Defaults: the profile's colorbar title (else its
-                metric), "domains", the annotation names joined by ", ", or
-                "sequence". False, None, or "" hides the label; with
-                ``group_by="track"`` that blanks the group label and keeps the
-                bracket and sample labels. ``plot_kwargs={"track_labels": False}``
-                hides every label and bracket
-            "shared" : bool, defaults to False. If True, the track is resolved
-                once from the first sample and drawn once; otherwise each sample
-                gets a track of its own data
-            "font" : dict of matplotlib font properties ("family", "size",
-                "weight", "style", "variant", "stretch") for the domain names or
-                sequence letters; sequence and domain tracks only
+
+        "height" : positive number, in track height units (1/16 in).
+            Defaults: sequence 2, annotations 2, domains 3, profile 3
+        "label" : str. Defaults: the profile's colorbar title (else its
+            metric), "domains", the annotation names joined by ", ", or
+            "sequence". False, None, or "" hides the label; with
+            ``group_by="track"`` that blanks the group label and keeps the
+            bracket and sample labels. ``plot_kwargs={"track_labels": False}``
+            hides every label and bracket
+        "shared" : bool, defaults to False. If True, the track is resolved
+            once from the first sample and drawn once; otherwise each sample
+            gets a track of its own data
+        "font" : dict of matplotlib font properties ("family", "size",
+            "weight", "style", "variant", "stretch") for the domain names or
+            sequence letters; sequence and domain tracks only
+
         The `annotations`, `domains`, and `seqbar` tracks are drawn once, from
         the first sample.
     labels : list of str, defaults to sample.sample for each sample
@@ -539,44 +543,48 @@ def plot_profile(
         the tracks from `annotations`, `domains`, and `seqbar`. The nucleotide axis
         is drawn below the whole stack. Each dictionary draws exactly one track and
         has exactly one type key:
-            {"profile": profile}
-                one colored cell per nucleotide, in the profile's own colors,
-                blank where the profile has no value; adds the profile's
-                colorbar (once, if it is the profile drawn as bars). `profile` is
-                anything `profile` accepts, including a profile dictionary with
-                filter options nested inside, e.g.
-                {"profile": {"profile": "shapemap", "exclude_nts": [1, 2]}}
-            {"domains": domains}
-                all domains in one track, as `domains`
-            {"annotations": annotation or list of annotations}
-                a list is overlaid in one track, later on top. Compare
-                ``annotations=[a, b]``, which draws two tracks, with
-                ``tracks=[{"annotations": [a, b]}]``, which draws one
-            {"sequence": True}
-                the plotting sequence
-            {"sequence": sequence}
-                a related sequence projected onto the plotting sequence through
-                their alignment: each aligned position shows the source's
-                nucleotide in its own color, so mismatches are visible, and
-                unaligned positions are blank. `sequence` is anything `sequence`
-                accepts: a data keyword, a sequence string, or a data object
-            {"gap": n}
-                n track height units of empty space; takes no other keys
+
+        {"profile": profile}
+            one colored cell per nucleotide, in the profile's own colors,
+            blank where the profile has no value; adds the profile's
+            colorbar (once, if it is the profile drawn as bars). `profile` is
+            anything `profile` accepts, including a profile dictionary with
+            filter options nested inside, e.g.
+            {"profile": {"profile": "shapemap", "exclude_nts": [1, 2]}}
+        {"domains": domains}
+            all domains in one track, as `domains`
+        {"annotations": annotation or list of annotations}
+            a list is overlaid in one track, later on top. Compare
+            ``annotations=[a, b]``, which draws two tracks, with
+            ``tracks=[{"annotations": [a, b]}]``, which draws one
+        {"sequence": True}
+            the plotting sequence
+        {"sequence": sequence}
+            a related sequence projected onto the plotting sequence through
+            their alignment: each aligned position shows the source's
+            nucleotide in its own color, so mismatches are visible, and
+            unaligned positions are blank. `sequence` is anything `sequence`
+            accepts: a data keyword, a sequence string, or a data object
+        {"gap": n}
+            n track height units of empty space; takes no other keys
+
         Optional keys (not on gaps):
-            "height" : positive number, in track height units (1/16 in).
-                Defaults: sequence 2, annotations 2, domains 3, profile 3
-            "label" : str. Defaults: the profile's colorbar title (else its
-                metric), "domains", the annotation names joined by ", ", or
-                "sequence" (the data keyword for a projected sequence given
-                as one). False, None, or "" hides the label and its tick.
-                ``plot_kwargs={"track_labels": False}`` hides every label
-            "shared" : bool, defaults to False. If True, the track is resolved
-                once from the first sample and drawn the same on every axes;
-                otherwise each sample's axes shows that sample's data
-            "font" : dict of matplotlib font properties ("family", "size",
-                "weight", "style", "variant", "stretch") for the domain names or
-                sequence letters; sequence and domain tracks only. Has no effect
-                when sequences are drawn as bars
+
+        "height" : positive number, in track height units (1/16 in).
+            Defaults: sequence 2, annotations 2, domains 3, profile 3
+        "label" : str. Defaults: the profile's colorbar title (else its
+            metric), "domains", the annotation names joined by ", ", or
+            "sequence" (the data keyword for a projected sequence given
+            as one). False, None, or "" hides the label and its tick.
+            ``plot_kwargs={"track_labels": False}`` hides every label
+        "shared" : bool, defaults to False. If True, the track is resolved
+            once from the first sample and drawn the same on every axes;
+            otherwise each sample's axes shows that sample's data
+        "font" : dict of matplotlib font properties ("family", "size",
+            "weight", "style", "variant", "stretch") for the domain names or
+            sequence letters; sequence and domain tracks only. Has no effect
+            when sequences are drawn as bars
+
         The shorthand tracks are always drawn too: ``{"sequence": True}`` with the
         default ``seqbar=True`` draws two sequence tracks.
     labels : list of strings, defaults to sample.sample for each sample
@@ -674,43 +682,46 @@ def plot_tracks(
         `annotations`, `domains`, and `seqbar`. Required: an empty list raises.
         Each dictionary draws one track per sample (one track if "shared") and has
         exactly one type key:
-            {"profile": profile}
-                one colored cell per nucleotide, in the profile's own colors,
-                blank where the profile has no value; adds the profile's colorbar.
-                `profile` is a data keyword, a data object, or a profile
-                dictionary with filter options nested inside, e.g.
-                {"profile": {"profile": "shapemap", "exclude_nts": [1, 2]}}
-            {"domains": domains}
-                all domains in one track, as `domains`
-            {"annotations": annotation or list of annotations}
-                a list is overlaid in one track, later on top
-            {"sequence": True}
-                the plotting sequence
-            {"sequence": sequence}
-                a related sequence projected onto the plotting sequence through
-                their alignment: each aligned position shows the source's
-                nucleotide in its own color, and unaligned positions are blank.
-                `sequence` is a data keyword, a sequence string, or a data object
-            {"gap": n}
-                n track height units of empty space; takes no other keys. Drawn
-                once with ``group_by="track"``, once per sample with
-                ``group_by="sample"``
+
+        {"profile": profile}
+            one colored cell per nucleotide, in the profile's own colors,
+            blank where the profile has no value; adds the profile's colorbar.
+            `profile` is a data keyword, a data object, or a profile
+            dictionary with filter options nested inside, e.g.
+            {"profile": {"profile": "shapemap", "exclude_nts": [1, 2]}}
+        {"domains": domains}
+            all domains in one track, as `domains`
+        {"annotations": annotation or list of annotations}
+            a list is overlaid in one track, later on top
+        {"sequence": True}
+            the plotting sequence
+        {"sequence": sequence}
+            a related sequence projected onto the plotting sequence through
+            their alignment: each aligned position shows the source's
+            nucleotide in its own color, and unaligned positions are blank.
+            `sequence` is a data keyword, a sequence string, or a data object
+        {"gap": n}
+            n track height units of empty space; takes no other keys. Drawn
+            once with ``group_by="track"``, once per sample with
+            ``group_by="sample"``
+
         Optional keys (not on gaps):
-            "height" : positive number, in track height units (1/16 in).
-                Defaults: sequence 2, annotations 2, domains 3, profile 3
-            "label" : str. Defaults: the profile's colorbar title (else its
-                metric), "domains", the annotation names joined by ", ", or
-                "sequence" (the data keyword for a projected sequence given as
-                one). False, None, or "" hides the label; with
-                ``group_by="track"`` that blanks the group label and keeps the
-                bracket and sample labels. ``plot_kwargs={"track_labels": False}``
-                hides every label and bracket
-            "shared" : bool, defaults to False. If True, the track is resolved
-                once from the first sample and drawn once; otherwise each sample
-                gets a track of its own data
-            "font" : dict of matplotlib font properties ("family", "size",
-                "weight", "style", "variant", "stretch") for the domain names or
-                sequence letters; sequence and domain tracks only
+
+        "height" : positive number, in track height units (1/16 in).
+            Defaults: sequence 2, annotations 2, domains 3, profile 3
+        "label" : str. Defaults: the profile's colorbar title (else its
+            metric), "domains", the annotation names joined by ", ", or
+            "sequence" (the data keyword for a projected sequence given as
+            one). False, None, or "" hides the label; with
+            ``group_by="track"`` that blanks the group label and keeps the
+            bracket and sample labels. ``plot_kwargs={"track_labels": False}``
+            hides every label and bracket
+        "shared" : bool, defaults to False. If True, the track is resolved
+            once from the first sample and drawn once; otherwise each sample
+            gets a track of its own data
+        "font" : dict of matplotlib font properties ("family", "size",
+            "weight", "style", "variant", "stretch") for the domain names or
+            sequence letters; sequence and domain tracks only
     sequence : data keyword str, data obj, or sequence str, optional
         All data are mapped to this sequence before plotting. If a data keyword,
         data from the first sample is used. Defaults to the first profile track's
@@ -917,47 +928,52 @@ def plot_arcs(
         Annotations used to highlight regions or sites of interest
     domains : data keyword string or data object, defaults to None
         domains to label along x-axis
+
     tracks : list of track dictionaries, defaults to None
         Tracks drawn between the bottom and top panels, top to bottom in list
         order, above the tracks from `annotations`, `domains`, and `seqbar`. Each
         dictionary draws exactly one track and has exactly one type key:
-            {"profile": profile}
-                one colored cell per nucleotide, in the profile's own colors,
-                blank where the profile has no value; adds the profile's
-                colorbar. `profile` is anything `profile` accepts, including a
-                profile dictionary with filter options nested inside, e.g.
-                {"profile": {"profile": "shapemap", "exclude_nts": [1, 2]}}
-            {"domains": domains}
-                all domains in one track, as `domains`
-            {"annotations": annotation or list of annotations}
-                a list is overlaid in one track, later on top. Compare
-                ``annotations=[a, b]``, which draws two tracks, with
-                ``tracks=[{"annotations": [a, b]}]``, which draws one
-            {"sequence": True}
-                the plotting sequence
-            {"sequence": sequence}
-                a related sequence projected onto the plotting sequence through
-                their alignment: each aligned position shows the source's
-                nucleotide in its own color, so mismatches are visible, and
-                unaligned positions are blank. `sequence` is anything `sequence`
-                accepts: a data keyword, a sequence string, or a data object
-            {"gap": n}
-                n track height units of empty space; takes no other keys
+
+        {"profile": profile}
+            one colored cell per nucleotide, in the profile's own colors,
+            blank where the profile has no value; adds the profile's
+            colorbar. `profile` is anything `profile` accepts, including a
+            profile dictionary with filter options nested inside, e.g.
+            {"profile": {"profile": "shapemap", "exclude_nts": [1, 2]}}
+        {"domains": domains}
+            all domains in one track, as `domains`
+        {"annotations": annotation or list of annotations}
+            a list is overlaid in one track, later on top. Compare
+            ``annotations=[a, b]``, which draws two tracks, with
+            ``tracks=[{"annotations": [a, b]}]``, which draws one
+        {"sequence": True}
+            the plotting sequence
+        {"sequence": sequence}
+            a related sequence projected onto the plotting sequence through
+            their alignment: each aligned position shows the source's
+            nucleotide in its own color, so mismatches are visible, and
+            unaligned positions are blank. `sequence` is anything `sequence`
+            accepts: a data keyword, a sequence string, or a data object
+        {"gap": n}
+            n track height units of empty space; takes no other keys
+
         Optional keys (not on gaps):
-            "height" : positive number, in track height units (1/16 in).
-                Defaults: sequence 2, annotations 2, domains 3, profile 3
-            "label" : str. Defaults: the profile's colorbar title (else its
-                metric), "domains", the annotation names joined by ", ", or
-                "sequence" (the data keyword for a projected sequence given
-                as one). False, None, or "" hides the label and its tick.
-                ``plot_kwargs={"track_labels": False}`` hides every label
-            "shared" : bool, defaults to False. If True, the track is resolved
-                once from the first sample and drawn the same on every axes;
-                otherwise each sample's axes shows that sample's data
-            "font" : dict of matplotlib font properties ("family", "size",
-                "weight", "style", "variant", "stretch") for the domain names or
-                sequence letters; sequence and domain tracks only. Has no effect
-                when sequences are drawn as bars
+
+        "height" : positive number, in track height units (1/16 in).
+            Defaults: sequence 2, annotations 2, domains 3, profile 3
+        "label" : str. Defaults: the profile's colorbar title (else its
+            metric), "domains", the annotation names joined by ", ", or
+            "sequence" (the data keyword for a projected sequence given
+            as one). False, None, or "" hides the label and its tick.
+            ``plot_kwargs={"track_labels": False}`` hides every label
+        "shared" : bool, defaults to False. If True, the track is resolved
+            once from the first sample and drawn the same on every axes;
+            otherwise each sample's axes shows that sample's data
+        "font" : dict of matplotlib font properties ("family", "size",
+            "weight", "style", "variant", "stretch") for the domain names or
+            sequence letters; sequence and domain tracks only. Has no effect
+            when sequences are drawn as bars
+
         The shorthand tracks are always drawn too: ``{"sequence": True}`` with the
         default ``seqbar=True`` draws two sequence tracks.
     labels : list of strings, defaults to sample.sample for each sample
@@ -1636,35 +1652,39 @@ def plot_circle(
         `annotations` tracks are nearest it. Each dictionary draws one track per
         axes, from that axes's sample (one shared track if "shared"), and has
         exactly one type key:
-            {"profile": profile}
-                one colored cell per nucleotide, in the profile's own colors,
-                blank where the profile has no value; adds the profile's
-                colorbar. `profile` is anything `profile` accepts, including a
-                profile dictionary with filter options nested inside
-            {"domains": domains}
-                all domains in one track; names are flipped on the bottom half
-            {"annotations": annotation or list of annotations}
-                a list is overlaid in one track, later on top
-            {"sequence": True}
-                the plotting sequence, letters following the circle clockwise
-            {"sequence": sequence}
-                a related sequence projected onto the plotting sequence through
-                their alignment; unaligned positions are blank
-            {"gap": n}
-                n track height units of empty space; takes no other keys. Unrelated
-                to `gap`, the opening between the 5' and 3' ends in degrees
+
+        {"profile": profile}
+            one colored cell per nucleotide, in the profile's own colors,
+            blank where the profile has no value; adds the profile's
+            colorbar. `profile` is anything `profile` accepts, including a
+            profile dictionary with filter options nested inside
+        {"domains": domains}
+            all domains in one track; names are flipped on the bottom half
+        {"annotations": annotation or list of annotations}
+            a list is overlaid in one track, later on top
+        {"sequence": True}
+            the plotting sequence, letters following the circle clockwise
+        {"sequence": sequence}
+            a related sequence projected onto the plotting sequence through
+            their alignment; unaligned positions are blank
+        {"gap": n}
+            n track height units of empty space; takes no other keys. Unrelated
+            to `gap`, the opening between the 5' and 3' ends in degrees
+
         Optional keys (not on gaps):
-            "height" : positive number, in track height units (1/16 in, radially).
-                Defaults: sequence 2, annotations 2, domains 3, profile 3
-            "label" : str. Defaults: the profile's colorbar title (else its
-                metric), "domains", the annotation names joined by ", ", or
-                "sequence". False, None, or "" hides the label.
-                ``plot_kwargs={"track_labels": False}`` hides every label
-            "shared" : bool, defaults to False. If True, the track is resolved
-                once from the first sample and drawn on every axes
-            "font" : dict of matplotlib font properties ("family", "size",
-                "weight", "style", "variant", "stretch") for the domain names or
-                sequence letters; sequence and domain tracks only
+
+        "height" : positive number, in track height units (1/16 in, radially).
+            Defaults: sequence 2, annotations 2, domains 3, profile 3
+        "label" : str. Defaults: the profile's colorbar title (else its
+            metric), "domains", the annotation names joined by ", ", or
+            "sequence". False, None, or "" hides the label.
+            ``plot_kwargs={"track_labels": False}`` hides every label
+        "shared" : bool, defaults to False. If True, the track is resolved
+            once from the first sample and drawn on every axes
+        "font" : dict of matplotlib font properties ("family", "size",
+            "weight", "style", "variant", "stretch") for the domain names or
+            sequence letters; sequence and domain tracks only
+
         This is the only way to draw sequence and domain tracks on a circle plot.
     profile : data keyword string or data object, defaults to None
         Profile used for coloring if "profile" used in colors dictionary
