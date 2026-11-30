@@ -60,6 +60,8 @@ tests/                       # pytest test suite
 │   ├── test_arc_geometry.py    # Arc geometry (nesting, crossing, tiling)
 │   ├── test_plot_functions.py  # Smoke tests for all plot_*() functions
 │   ├── test_track_geometry.py  # Track artists match a recorded geometry snapshot
+│   ├── test_profile_tracks.py  # Profile-plot track stacks and tracks=
+│   ├── track_helpers.py        # Shared helpers for finding and measuring track artists
 │   └── track_geometry_snapshot.json.gz  # Snapshot for test_track_geometry.py
 └── analysis/
     └── test_analysis.py     # Smoke tests for DeltaSHAPE, SequenceChecker
@@ -347,7 +349,9 @@ Extends `matplotlib.cm.ScalarMappable`. Supports normalization strategies: `"min
   `set_figure_size`: `_track_stack_in()` is the tallest stack on any axes in inches
   (1/16 in per track height unit), and `_track_label_width_in()` is how far the widest
   track label reaches left of its axes, measured with the figure's renderer. Subclasses
-  call them on every `set_figure_size` call.
+  call them on every `set_figure_size` call. Recording a stack also adds its
+  colorbars: the nucleotide colors for a sequence track, and each profile track's
+  colormap.
 
 #### `track_stack.py` — `TrackStack`
 
@@ -357,10 +361,12 @@ plus the shorthand arguments, fills default heights (sequence 2, annotations 2,
 domains 3, profile 3 track height units) and labels, puts the shorthand tracks below
 the track dictionaries (annotations, domains, sequence, toward the nucleotide axis),
 and places every `Band` (offset from the nucleotide side, height) with `total_units`.
-`draw_linear(ax, "baseline", track_labels, region)` draws the bands up from y = 0 on a
-live 1/16-in transform through the band primitives, plus each label as a tick mark
-and right-aligned text at the axes' left edge; it returns the label artists. Each plot
-places its own nucleotide axis from `total_units`. Used by `AP` today.
+`draw_linear(ax, anchor, track_labels, region)` draws the bands on a live 1/16-in
+transform through the band primitives, up from y = 0 (`"baseline"`, arc plots) or
+down from the axes' bottom edge (`"below_axes"`, profile plots), plus each label as a
+tick mark and right-aligned text at the axes' left edge; it returns the label artists.
+Each plot places its own nucleotide axis from `total_units`. Used by `AP` and
+`Profile`, one stack per axes.
 
 #### Plot subclasses
 
@@ -370,7 +376,7 @@ places its own nucleotide axis from `total_units`. Used by `AP` today.
 | `Circle` | `circle.py` | Nucleotide positions arranged in a circular layout: *i/j* interactions as chords, annotations as ring segments. |
 | `SS` | `ss.py` | Secondary structure diagram using pre-computed 2D coordinates. |
 | `Skyline` | `skyline.py` | Per-nucleotide skyline (step-bar) chart. |
-| `Profile` | `profile.py` | Per-nucleotide bar chart. |
+| `Profile` | `profile.py` | Per-nucleotide bar chart, with a track stack drawn down from the axes' bottom edge in inches; the nucleotide axis sits below the stack. |
 | `Heatmap` | `heatmap.py` | *i/j* interactions as 2D heatmap matrix. |
 | `LinReg` | `linreg.py` | Linear regression scatter plot comparing two profiles. |
 | `Mol` | `mol.py` | Interactive 3D structure via py3Dmol (Jupyter widget). |

@@ -24,6 +24,15 @@ def test_plot_profile(tpp):
     assert isinstance(result, plots.Profile)
 
 
+def test_plot_profile_with_tracks(tpp):
+    result = rnav.plot_profile(
+        [tpp],
+        profile="dmsmap",
+        tracks=[{"profile": "dmsmap"}, {"gap": 1}, {"sequence": True}],
+    )
+    assert isinstance(result, plots.Profile)
+
+
 def test_plot_skyline(tpp):
     result = rnav.plot_skyline([tpp], profile="dmsmap")
     assert isinstance(result, plots.Skyline)

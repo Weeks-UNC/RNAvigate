@@ -8,7 +8,7 @@ from contextlib import contextmanager
 import matplotlib.transforms as mp_transforms
 from matplotlib.axes import Axes
 
-from rnavigate import data, plots, styles
+from rnavigate import data, plots
 from rnavigate.plots.track_stack import TRACK_HEIGHT_UNIT_IN, TrackStack
 
 
@@ -241,11 +241,6 @@ class AP(plots.Plot):
             ax, "baseline", track_labels=self.track_labels, region=self.region
         )
         self._add_track_stack(stack, label_artists)
-        if any(band.type == "sequence" for band in stack.bands):
-            self.add_colorbar_args(styles.get_nt_cmap())
-        for band in stack.bands:
-            if band.type == "profile":
-                self.add_colorbar_args(band.value.cmap)
         self.set_axis(ax=ax, sequence=sequence.sequence, nt_ticks=nt_ticks)
         if title:
             ax.set_title(label)

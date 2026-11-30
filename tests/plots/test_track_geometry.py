@@ -12,7 +12,10 @@ re-recorded it after these intended changes: arc-plot tracks drawn by the track
 stack in 1/16-in units with labels drawn as text and tick marks (not y ticks), the
 top panel lifted above the stack, sequence letters centered in their band (every
 plot), the SM sequence in a 2-unit band inside the axes' bottom edge, and the `plot_arcs_compare` alignment
-in a 6-unit band with the second sequence's numbers on an inset axes.
+in a 6-unit band with the second sequence's numbers on an inset axes. Ticket 14
+re-recorded the profile cases after profile-plot tracks moved to the track stack:
+1/16-in units down from the axes' bottom edge, in stack order, with track labels,
+and the nucleotide axis moved outward below the stack.
 
 The snapshot goes stale when a later ticket changes track geometry on purpose.
 `record_snapshot()` writes a new one from the current code.

@@ -1,6 +1,10 @@
-import seaborn as sns
+from __future__ import annotations
 
-from rnavigate import plots, styles
+import seaborn as sns
+from matplotlib.axes import Axes
+
+from rnavigate import data, plots
+from rnavigate.plots.track_stack import TRACK_HEIGHT_UNIT_IN, TrackStack
 
 
 class Profile(plots.Plot):
@@ -14,11 +18,15 @@ class Profile(plots.Plot):
         Length of the nucleotide sequence.
     region : tuple of int, optional
         Region of the nucleotide sequence to plot.
+    track_labels : bool, defaults to True
+        Whether to plot track labels.
     **kwargs
         Keyword arguments passed to the plot function.
 
     Attributes
     ----------
+    track_labels : bool
+        Whether to plot track labels.
     fig : matplotlib.figure.Figure
         Figure object.
     axes : numpy.ndarray of matplotlib.axes.Axes
@@ -27,8 +35,11 @@ class Profile(plots.Plot):
         Index of the current plot.
     """
 
-    def __init__(self, num_samples, nt_length, region="all", **kwargs):
+    def __init__(
+        self, num_samples, nt_length, region="all", track_labels=True, **kwargs
+    ):
         """Initialize the plot."""
+        self.track_labels = track_labels
         if region == "all":
             self.nt_length = nt_length
             self.region = (1, nt_length)
@@ -36,7 +47,6 @@ class Profile(plots.Plot):
             self.nt_length = region[1] - region[0] + 1
             self.region = region
         super().__init__(num_samples, sharey=True, **kwargs)
-        self.track_height = 0
 
     def set_figure_size(
         self,
@@ -52,6 +62,10 @@ class Profile(plots.Plot):
         right_in=1,
     ):
         """Set the size of the figure.
+
+        The bottom margin and the gap between rows grow by the track stack's height,
+        at 1/16 in per track height unit, and the left margin grows to fit the widest
+        track label. Both are recomputed on every call.
 
         Parameters
         ----------
@@ -76,16 +90,17 @@ class Profile(plots.Plot):
         right_in : float, defaults to 1
             Width of the right margin in inches.
         """
+        stack_in = self._track_stack_in()
         super().set_figure_size(
             height_ax_rel=height_ax_rel,
             width_ax_rel=width_ax_rel,
             width_ax_in=width_ax_in,
             height_ax_in=height_ax_in,
-            height_gap_in=height_gap_in + 2 * self.track_height,
+            height_gap_in=height_gap_in + stack_in,
             width_gap_in=width_gap_in,
             top_in=top_in,
-            bottom_in=bottom_in + 2 * self.track_height,
-            left_in=left_in,
+            bottom_in=bottom_in + stack_in,
+            left_in=left_in + self._track_label_width_in(),
             right_in=right_in,
         )
 
@@ -110,16 +125,17 @@ class Profile(plots.Plot):
 
     def plot_data(
         self,
-        profile,
-        annotations,
-        domains,
-        label,
-        plot_error=True,
-        column=None,
-        seqbar=True,
-        annotations_mode="track",
-        nt_ticks=(20, 5),
-    ):
+        profile: data.Profile,
+        annotations: list[data.Annotation],
+        domains: list[data.Annotation] | None,
+        label: str,
+        tracks: list[dict] | None = None,
+        plot_error: bool = True,
+        column: str | None = None,
+        seqbar: bool = True,
+        annotations_mode: str = "track",
+        nt_ticks: tuple[int, int] = (20, 5),
+    ) -> None:
         """Plot data to the current (or specified) axes.
 
         Parameters
@@ -132,6 +148,10 @@ class Profile(plots.Plot):
             List of domains to plot along the sequence.
         label : str
             label for the y-axis.
+        tracks : list of dict, optional
+            Resolved track dictionaries, drawn directly below the bars, above the
+            `annotations`, `domains`, and `seqbar` tracks. See
+            ``rnavigate.plots.track_stack.TrackStack``.
         plot_error : bool, optional
             Whether to plot the error bars.
         column : str, optional
@@ -139,10 +159,20 @@ class Profile(plots.Plot):
         seqbar : bool, optional
             Whether to plot the sequence track.
         annotations_mode : "track" or "bar", defaults to "track"
-            Mode of the annotations track.
+            Mode of the annotations track. Bar-mode annotations add nothing to the
+            track stack.
         nt_ticks : tuple of int, optional
             Major and minor tick interval for the nucleotide axis.
+
+        Raises
+        ------
+        ValueError
+            If there are annotations and `annotations_mode` is not "track" or "bar".
         """
+        if annotations and annotations_mode not in ("track", "bar"):
+            raise ValueError(
+                f'annotations_mode must be "track" or "bar", got {annotations_mode!r}'
+            )
         ax = self.get_ax()
         if column is not None:
             profile.metric = column
@@ -151,64 +181,37 @@ class Profile(plots.Plot):
             ax=ax, profile=profile, plot_error=plot_error, region=self.region
         )
         self.add_colorbar_args(profile.cmap)
-
-        track_unit = 0.03
-        annotations_track = 2 * track_unit * len(annotations)
-        annotations_track *= annotations_mode == "track"
-        domains_track = 3 * track_unit * (domains is not None)
-        sequence_track = track_unit * seqbar
-        self.track_height = sequence_track + annotations_track + domains_track
-        transform = plots.track_transform(ax, 0, coords="data", unit="data")
-
-        def axes_band(bottom, height):
-            """Convert a band in axes fractions to data units at the current ylim."""
-            ymin, ymax = ax.get_ylim()
-            return ymin + bottom * (ymax - ymin), height * (ymax - ymin)
-
-        if seqbar:
-            plots.plot_sequence_track(
-                ax,
-                profile.sequence,
-                transform,
-                *axes_band(-self.track_height, sequence_track),
-                region=self.region,
-            )
-            self.add_colorbar_args(styles.get_nt_cmap())
-        if domains is not None:
-            for domain in domains:
-                plots.plot_domain_track(
-                    ax,
-                    domain,
-                    transform,
-                    *axes_band(sequence_track - self.track_height, domains_track),
-                    region=self.region,
-                )
-        for i, annotation in enumerate(annotations):
-            if annotations_mode == "track":
-                bottom = (sequence_track + domains_track - self.track_height) + i * (
-                    2 * track_unit
-                )
-                plots.plot_annotation_track(
-                    ax,
-                    annotation,
-                    transform,
-                    *axes_band(bottom, 2 * track_unit),
-                    region=self.region,
-                )
-            elif annotations_mode == "bar":
+        if annotations_mode == "bar":
+            for annotation in annotations:
                 plots.plot_annotation_bars(ax, annotation, region=self.region)
-            else:
-                raise ValueError(
-                    'annotations_mode must be "track" or "bar", '
-                    f"got {annotations_mode!r}"
-                )
+        stack = TrackStack(
+            tracks,
+            seqbar=profile.sequence if seqbar else False,
+            domains=domains,
+            annotations=annotations if annotations_mode == "track" else [],
+        )
+        label_artists = stack.draw_linear(
+            ax, "below_axes", track_labels=self.track_labels, region=self.region
+        )
+        self._add_track_stack(stack, label_artists)
 
         self.i += 1
         ylabel = column.replace("_", " ")
         self.set_labels(ax=ax, ylabel=ylabel, axis_title=label)
-        self.set_axis(ax=ax, sequence=profile.sequence, nt_ticks=nt_ticks)
+        self.set_axis(
+            ax=ax,
+            sequence=profile.sequence,
+            nt_ticks=nt_ticks,
+            track_stack_in=stack.total_units * TRACK_HEIGHT_UNIT_IN,
+        )
 
-    def set_axis(self, ax, sequence, nt_ticks=(20, 5)):
+    def set_axis(
+        self,
+        ax: Axes,
+        sequence: str,
+        nt_ticks: tuple[int, int] = (20, 5),
+        track_stack_in: float = 0,
+    ) -> None:
         """Set up axis properties for aesthetics.
 
         Parameters
@@ -219,6 +222,9 @@ class Profile(plots.Plot):
             Nucleotide sequence.
         nt_ticks : tuple of int, optional
             Major and minor tick interval for the nucleotide axis.
+        track_stack_in : float, defaults to 0
+            Height of the track stack below the axes, in inches. The nucleotide
+            axis (ticks and x-axis label) sits below it.
         """
         xlim = self.region
         ax.set_xlim([xlim[0] - 0.5, xlim[1] + 0.5])
@@ -230,7 +236,7 @@ class Profile(plots.Plot):
             minor=nt_ticks[1],
         )
         ax.spines["bottom"].set(
-            position=("axes", self.track_height * -1), visible=False
+            position=("outward", track_stack_in * 72), visible=False
         )
         ax.spines["left"].set_visible(False)
         ax.grid(axis="y", visible=True)

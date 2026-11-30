@@ -178,8 +178,11 @@ class TrackStack:
         ----------
         ax : matplotlib.axes.Axes
             The axes to draw the stack on.
-        anchor : "baseline"
-            Where the stack starts. "baseline" draws up from y = 0 (arc plots).
+        anchor : "baseline" or "below_axes"
+            Where the stack goes. "baseline" draws up from y = 0 (arc plots), with
+            the nucleotide axis below the stack. "below_axes" draws down from the
+            axes' bottom edge (profile plots), with the nucleotide axis below the
+            stack, `total_units` under that edge.
         track_labels : bool, defaults to True
             Whether to draw track labels: a tick and right-aligned text at the axes'
             left edge, centered on each labelled track, in the y-tick font size.
@@ -194,14 +197,21 @@ class TrackStack:
         Raises
         ------
         ValueError
-            If `anchor` is not "baseline".
+            If `anchor` is not "baseline" or "below_axes".
         """
-        if anchor != "baseline":
-            raise ValueError(f'anchor must be "baseline", got {anchor!r}')
-        transform = track_transform(ax, 0, coords="data", unit="inch")
+        if anchor == "baseline":
+            transform = track_transform(ax, 0, coords="data", unit="inch")
+            base = 0
+        elif anchor == "below_axes":
+            transform = track_transform(ax, 0, coords="axes", unit="inch")
+            base = -self.total_units * TRACK_HEIGHT_UNIT_IN
+        else:
+            raise ValueError(
+                f'anchor must be "baseline" or "below_axes", got {anchor!r}'
+            )
         label_artists = []
         for band in self.bands:
-            offset = band.offset * TRACK_HEIGHT_UNIT_IN
+            offset = base + band.offset * TRACK_HEIGHT_UNIT_IN
             height = band.height * TRACK_HEIGHT_UNIT_IN
             if band.type == "sequence":
                 plot_sequence_track(

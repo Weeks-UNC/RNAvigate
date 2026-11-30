@@ -437,6 +437,7 @@ def plot_profile(
     sequence=None,
     annotations=None,
     domains=None,
+    tracks=None,
     # optional data display
     labels=None,
     nt_ticks=(20, 5),
@@ -464,18 +465,65 @@ def plot_profile(
         Annotations used to highlight regions or sites of interest
     domains : data keyword string or data object, defaults to None
         domains to label along x-axis
+    tracks : list of track dictionaries, defaults to None
+        Tracks drawn directly below the bars, top to bottom in list order, above
+        the tracks from `annotations`, `domains`, and `seqbar`. The nucleotide axis
+        is drawn below the whole stack. Each dictionary draws exactly one track and
+        has exactly one type key:
+            {"profile": profile}
+                one colored cell per nucleotide, in the profile's own colors,
+                blank where the profile has no value; adds the profile's
+                colorbar (once, if it is the profile drawn as bars). `profile` is
+                anything `profile` accepts, including a profile dictionary with
+                filter options nested inside, e.g.
+                {"profile": {"profile": "shapemap", "exclude_nts": [1, 2]}}
+            {"domains": domains}
+                all domains in one track, as `domains`
+            {"annotations": annotation or list of annotations}
+                a list is overlaid in one track, later on top. Compare
+                ``annotations=[a, b]``, which draws two tracks, with
+                ``tracks=[{"annotations": [a, b]}]``, which draws one
+            {"sequence": True}
+                the plotting sequence
+            {"sequence": sequence}
+                a related sequence projected onto the plotting sequence through
+                their alignment: each aligned position shows the source's
+                nucleotide in its own color, so mismatches are visible, and
+                unaligned positions are blank. `sequence` is anything `sequence`
+                accepts: a data keyword, a sequence string, or a data object
+            {"gap": n}
+                n track height units of empty space; takes no other keys
+        Optional keys (not on gaps):
+            "height" : positive number, in track height units (1/16 in).
+                Defaults: sequence 2, annotations 2, domains 3, profile 3
+            "label" : str. Defaults: the profile's colorbar title (else its
+                metric), "domains", the annotation names joined by ", ", or
+                "sequence" (the data keyword for a projected sequence given
+                as one). False, None, or "" hides the label and its tick.
+                ``plot_kwargs={"track_labels": False}`` hides every label
+            "shared" : bool, defaults to False. If True, the track is resolved
+                once from the first sample and drawn the same on every axes;
+                otherwise each sample's axes shows that sample's data
+            "font" : dict of matplotlib font properties ("family", "size",
+                "weight", "style", "variant", "stretch") for the domain names or
+                sequence letters; sequence and domain tracks only. Has no effect
+                when sequences are drawn as bars
+        The shorthand tracks are always drawn too: ``{"sequence": True}`` with the
+        default ``seqbar=True`` draws two sequence tracks.
     labels : list of strings, defaults to sample.sample for each sample
         list containing Labels to be used in plot legends
     nt_ticks : tuple of two integers, defaults to (20, 5)
         first integer is the gap between major tick marks
         second integer is the gap between minor tick marks
     column : string, defaults to profile.metric
-        column name of values from profile to plot
+        column name of values from profile to plot as bars
+        Does not apply to profile tracks.
     plot_error : bool, defaults to True
         Whether to plot error bars, values are determined by profile.metric
-    annotations_mode : "track" or "bars", defaults to "track"
+        Does not apply to profile tracks.
+    annotations_mode : "track" or "bar", defaults to "track"
         "track" will highlight annotations along the x-axis
-        "bars" will use a vertical transparent bar over the plot
+        "bar" will use a vertical transparent bar over the plot
     seqbar : bool, defaults to ``True``
         whether to display the sequence along the x-axis
     region : list of 2 integers, defaults to [1, length of sequence]
@@ -483,7 +531,8 @@ def plot_profile(
     colorbars : bool, defaults to True
         Whether to plot color scales for per-nucleotide data
     plot_kwargs : dictionary, defaults to {}
-        Keyword-arguments passed to matplotlib.pyplot.subplots
+        Keyword-arguments passed to rnavigate.plots.Profile (e.g. "track_labels")
+        and matplotlib.pyplot.subplots
 
     Returns
     -------
@@ -498,6 +547,7 @@ def plot_profile(
         alignment=sequence.null_alignment,
         annotations=annotations,
         domains=domains,
+        tracks=tracks,
         profile=profile,
     )
     plot_kwargs = _parse_plot_kwargs(plot_kwargs, "rnavigate.plots.Profile")

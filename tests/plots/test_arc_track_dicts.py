@@ -7,38 +7,30 @@ baseline (y = 0).
 from __future__ import annotations
 
 import matplotlib.colors as mp_colors
-import matplotlib.markers as mp_markers
 import matplotlib.patches as mp_patches
 import numpy as np
 import pytest
-from matplotlib.collections import QuadMesh
 
 import rnavigate as rnav
 from rnavigate import data, examples, styles
-from tests.plots.test_arc_tracks import (
-    _inches_above_baseline,
-    _letters,
-    _line_y,
-    _text_y,
+from tests.plots.test_arc_tracks import _inches_above_baseline
+from tests.plots.track_helpers import (
+    find_label,
+    label_texts,
+    label_ticks,
+    sequence_letters,
+    line_y,
+    mesh_y_extent,
+    meshes,
+    text_y,
 )
 
 UNIT = 1 / 16
 
 
-def _meshes(ax):
-    return [c for c in ax.collections if isinstance(c, QuadMesh)]
-
-
 def _mesh_edges_in(ax, mesh):
     """The bottom and top of a profile track's cells, in inches above the baseline."""
-    coordinates = mesh.get_coordinates().reshape(-1, 2)
-    ys = mesh.get_transform().transform(coordinates)[:, 1]
-    return _inches_above_baseline(ax, [ys.min(), ys.max()])
-
-
-def _label(ax, text):
-    (label,) = [t for t in ax.texts if t.get_text() == text]
-    return label
+    return _inches_above_baseline(ax, mesh_y_extent(mesh))
 
 
 def test_profile_track_sits_on_the_sequence_track_with_its_colorbar(tpp):
@@ -51,12 +43,12 @@ def test_profile_track_sits_on_the_sequence_track_with_its_colorbar(tpp):
     )
     ax = plot.axes[0, 0]
 
-    (mesh,) = _meshes(ax)
+    (mesh,) = meshes(ax)
     np.testing.assert_allclose(
         _mesh_edges_in(ax, mesh), [2 * UNIT, 5 * UNIT], atol=1e-6
     )
-    label = _label(ax, "SHAPE Reactivity")
-    assert _inches_above_baseline(ax, _text_y(label)) == pytest.approx(3.5 * UNIT)
+    label = find_label(ax, "SHAPE Reactivity")
+    assert _inches_above_baseline(ax, text_y(label)) == pytest.approx(3.5 * UNIT)
     assert any(
         tpp.data["dmsmap"].cmap.is_equivalent_to(cmap) for cmap in plot.colorbars
     )
@@ -65,7 +57,7 @@ def test_profile_track_sits_on_the_sequence_track_with_its_colorbar(tpp):
 def _blank_positions(plot):
     """Nucleotide positions whose profile-track cell is transparent, after drawing."""
     plot.fig.canvas.draw()
-    (mesh,) = _meshes(plot.axes[0, 0])
+    (mesh,) = meshes(plot.axes[0, 0])
     alpha = mesh.get_facecolor()[:, 3]
     assert set(alpha) <= {0, 1}
     return set(np.flatnonzero(alpha == 0) + 1)
@@ -136,7 +128,7 @@ def test_invalid_tracks_raise_naming_the_problem(tpp, tracks, message):
 
 def _cell_colors(plot):
     plot.fig.canvas.draw()
-    return [_meshes(ax)[0].get_facecolor() for ax in plot.axes.flat]
+    return [meshes(ax)[0].get_facecolor() for ax in plot.axes.flat]
 
 
 def _two_samples(rnasep_1, rnasep_2, tracks):
@@ -213,10 +205,6 @@ def annotated():
     )
 
 
-def _texts(ax):
-    return [t.get_text() for t in ax.texts if len(t.get_text()) > 1]
-
-
 @pytest.mark.parametrize(
     "kwargs, labels, centres",
     [
@@ -236,9 +224,9 @@ def test_an_annotations_dict_overlays_its_list_in_one_track(
     )
     ax = plot.axes[0, 0]
 
-    assert _texts(ax) == labels
+    assert label_texts(ax) == labels
     np.testing.assert_allclose(
-        _inches_above_baseline(ax, _line_y(ax, "red") + _line_y(ax, "blue")),
+        _inches_above_baseline(ax, line_y(ax, "red") + line_y(ax, "blue")),
         np.array(centres) * UNIT,
         atol=1e-6,
     )
@@ -253,20 +241,18 @@ def test_a_sequence_dict_adds_a_second_sequence_track(tpp):
     )
     ax = plot.axes[0, 0]
 
-    rows = sorted({round(_text_y(t), 6) for t in _letters(ax)})
+    rows = sorted({round(text_y(t), 6) for t in sequence_letters(ax)})
     np.testing.assert_allclose(
         _inches_above_baseline(ax, rows), [1 * UNIT, 3 * UNIT], atol=1e-6
     )
     letters_per_row = [
-        "".join(t.get_text() for t in _letters(ax) if round(_text_y(t), 6) == row)
+        "".join(
+            t.get_text() for t in sequence_letters(ax) if round(text_y(t), 6) == row
+        )
         for row in rows
     ]
     assert letters_per_row[0] == letters_per_row[1]
-    assert _texts(ax) == ["sequence", "sequence"]
-
-
-def _label_ticks(ax):
-    return [line for line in ax.lines if line.get_marker() == mp_markers.TICKLEFT]
+    assert label_texts(ax) == ["sequence", "sequence"]
 
 
 @pytest.mark.parametrize(
@@ -289,8 +275,8 @@ def test_labels_can_be_set_or_hidden(tpp, track, plot_kwargs, labels):
     )
     ax = plot.axes[0, 0]
 
-    assert _texts(ax) == labels
-    assert len(_label_ticks(ax)) == len(labels)
+    assert label_texts(ax) == labels
+    assert len(label_ticks(ax)) == len(labels)
 
 
 @pytest.mark.parametrize(
@@ -309,7 +295,7 @@ def test_height_and_gaps_are_in_track_height_units(tpp, tracks, edges):
     plot.set_figure_size(width_ax_in=3)
     ax = plot.axes[0, 0]
 
-    (mesh,) = _meshes(ax)
+    (mesh,) = meshes(ax)
     np.testing.assert_allclose(
         _mesh_edges_in(ax, mesh), np.array(edges) * UNIT, atol=1e-6
     )
@@ -324,7 +310,7 @@ def test_font_styles_a_sequence_tracks_letters(tpp):
         colorbars=False,
     )
 
-    letters = _letters(plot.axes[0, 0])
+    letters = sequence_letters(plot.axes[0, 0])
     assert letters
     assert {t.get_fontsize() for t in letters} == {8}
     assert {t.get_fontfamily()[0] for t in letters} == {"serif"}
@@ -341,7 +327,7 @@ def test_font_on_a_sequence_track_is_accepted_when_sequences_are_bars(tpp, monke
         colorbars=False,
     )
 
-    assert _letters(plot.axes[0, 0]) == []
+    assert sequence_letters(plot.axes[0, 0]) == []
 
 
 def test_every_axes_in_a_samples_row_gets_that_samples_stack(rnasep_1, rnasep_2):
@@ -354,7 +340,7 @@ def test_every_axes_in_a_samples_row_gets_that_samples_stack(rnasep_1, rnasep_2)
     )
     plot.fig.canvas.draw()
 
-    colors = [[_meshes(ax)[0].get_facecolor() for ax in row] for row in plot.axes]
+    colors = [[meshes(ax)[0].get_facecolor() for ax in row] for row in plot.axes]
     for row in colors:
         np.testing.assert_array_equal(row[0], row[1])
     assert not np.array_equal(colors[0][0], colors[1][0])
@@ -389,7 +375,7 @@ def _sequence_track_letters(ax):
     """{position: (letter, color)} of every sequence letter drawn on `ax`."""
     return {
         round(t.get_position()[0]): (t.get_text(), mp_colors.to_hex(t.get_color()))
-        for t in _letters(ax)
+        for t in sequence_letters(ax)
     }
 
 
@@ -455,7 +441,7 @@ def test_a_projected_sequence_track_is_labelled_with_its_keyword(
 
     plot = _projected_plot(mutant_sample, value, **track_keys)
 
-    assert _texts(plot.axes[0, 0]) == labels
+    assert label_texts(plot.axes[0, 0]) == labels
 
 
 def test_unaligned_positions_draw_no_bars(mutant_sample, monkeypatch):

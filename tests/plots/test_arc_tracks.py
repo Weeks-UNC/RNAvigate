@@ -14,6 +14,7 @@ import pytest
 
 import rnavigate as rnav
 from rnavigate import examples, plots
+from tests.plots.track_helpers import line_y, sequence_letters, text_y
 
 UNIT = 1 / 16
 LABELS = ["spans", "sites", "domains", "sequence"]
@@ -63,23 +64,6 @@ def _inches_above_baseline(ax, display_y):
     return (np.asarray(display_y) - baseline) / ax.figure.dpi
 
 
-def _letters(ax):
-    return [t for t in ax.texts if len(t.get_text()) == 1 and t.get_text() in "ACGU"]
-
-
-def _text_y(text):
-    return text.get_transform().transform(text.get_position())[1]
-
-
-def _line_y(ax, color):
-    """Display y of the annotation track lines drawn in `color`."""
-    ys = set()
-    for line in ax.lines:
-        if line.get_linewidth() == 5 and mp_colors.same_color(line.get_color(), color):
-            ys.update(line.get_transform().transform(line.get_xydata())[:, 1])
-    return sorted(ys)
-
-
 def _band_edges(ax):
     """Measured positions, in inches above the baseline, of each track's artists."""
     domain = next(
@@ -88,11 +72,11 @@ def _band_edges(ax):
     extent = domain.get_window_extent()
     return {
         "letter centres": _inches_above_baseline(
-            ax, sorted({_text_y(t) for t in _letters(ax)})
+            ax, sorted({text_y(t) for t in sequence_letters(ax)})
         ),
         "domain box": _inches_above_baseline(ax, [extent.y0, extent.y1]),
-        "sites line": _inches_above_baseline(ax, _line_y(ax, "blue")),
-        "spans line": _inches_above_baseline(ax, _line_y(ax, "red")),
+        "sites line": _inches_above_baseline(ax, line_y(ax, "blue")),
+        "spans line": _inches_above_baseline(ax, line_y(ax, "red")),
     }
 
 
@@ -163,7 +147,7 @@ def test_track_labels_are_text_at_the_left_edge_not_y_ticks(annotated):
     for text in labels:
         assert text.get_horizontalalignment() == "right"
         assert text.get_window_extent().x1 < ax.bbox.x0
-    centres = {t.get_text(): _text_y(t) for t in labels}
+    centres = {t.get_text(): text_y(t) for t in labels}
     np.testing.assert_allclose(
         [_inches_above_baseline(ax, centres[name]) for name in LABELS],
         [8 * UNIT, 6 * UNIT, 3.5 * UNIT, 1 * UNIT],
@@ -212,7 +196,7 @@ def test_bar_mode_annotations_draw_bars_and_add_nothing_to_the_stack(annotated):
     ]
     assert len(site_lines) == 3
     assert len(span_shades) == 2
-    assert _line_y(ax, "red") == [] and _line_y(ax, "blue") == []
+    assert line_y(ax, "red") == [] and line_y(ax, "blue") == []
     # sequence (2 units) and domains (3 units) only
     assert _lowest_top_arc_in(ax) == pytest.approx(5 * UNIT)
 
@@ -238,7 +222,7 @@ def test_arcs_compare_draws_its_alignment_in_a_three_eighths_inch_band(resize):
     ax = plot.axes[0, 0]
     plot.fig.canvas.draw()
 
-    letter_rows = sorted({round(_text_y(t), 6) for t in _letters(ax)})
+    letter_rows = sorted({round(text_y(t), 6) for t in sequence_letters(ax)})
     (second_axis,) = [
         other for other in [*plot.fig.axes, *ax.child_axes] if other is not ax
     ]

@@ -3,6 +3,7 @@ from abc import ABC, abstractmethod
 
 import matplotlib.pyplot as plt
 
+from rnavigate import styles
 from rnavigate.plots.track_stack import TRACK_HEIGHT_UNIT_IN
 
 
@@ -78,8 +79,17 @@ class Plot(ABC):
             self.colorbars.append(cmap)
 
     def _add_track_stack(self, stack, label_artists):
-        """Record a drawn track stack and its labels for figure sizing."""
+        """Record a drawn track stack and its labels for figure sizing.
+
+        Also adds the stack's colorbars: the nucleotide colors if it has a sequence
+        track, then each profile track's colormap.
+        """
         self._track_stacks.append((stack, label_artists))
+        if any(band.type == "sequence" for band in stack.bands):
+            self.add_colorbar_args(styles.get_nt_cmap())
+        for band in stack.bands:
+            if band.type == "profile":
+                self.add_colorbar_args(band.value.cmap)
 
     def _track_stack_in(self):
         """Return the tallest track stack drawn on any axes, in inches."""

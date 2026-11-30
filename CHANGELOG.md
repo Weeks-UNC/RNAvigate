@@ -45,6 +45,16 @@
   aligned sequence); they were drawn as a grey "." letter or bar
 - fixes `sequence=` (and other sequence arguments) raising `OSError: File name too
   long` for a sequence string longer than 255 nucleotides
+- adds `tracks=` to `plot_profile()`, with the same track dictionaries as
+  `plot_arcs()`. Tracks are drawn directly below the bars, above the `annotations=`,
+  `domains=`, and `seqbar=` tracks, with the nucleotide axis below the whole stack. A
+  profile track of the profile drawn as bars adds no second colorbar
+- adds `track_labels` to `plots.Profile` (`plot_kwargs={"track_labels": False}` on
+  `plot_profile()` hides every track label), and `tracks=` to `Profile.plot_data()`
+- adds `anchor="below_axes"` to `TrackStack.draw_linear()`: draws the stack down from
+  the axes' bottom edge
+- adds `track_stack_in` to `Profile.set_axis()`: the nucleotide axis sits that far
+  below the axes
 - adds `rnavigate.plots.plot_profile_track()`: a profile as one colored cell per
   nucleotide in a track band, in the profile's own colors, blank where its values
   are missing or filtered out
@@ -64,6 +74,14 @@
   - arc-plot track labels are drawn as a tick mark and right-aligned text at the axes'
     left edge rather than as y-tick labels, and the left margin (and the gap between
     columns) grows to fit the widest label instead of a fixed 0.5 in
+  - profile-plot tracks (`plot_profile()`) are labelled by default ("sequence",
+    "domains", annotation names) with a tick mark and right-aligned text at the axes'
+    left edge, and the left margin grows to fit the widest label
+  - profile-plot tracks are a fixed physical size (1/16 in per unit, as on arc plots)
+    below the axes, in track stack order: annotations top to bottom in list order
+    (the first annotation used to sit lowest), then domains, then the sequence. The
+    bottom margin and the gap between rows grow by the stack's height, so the stack
+    is not clipped
   - the `plot_shapemapper()` sequence row is a 1/8-in band along the bottom edge of the
     profile axes, with centered letters (letters sat on the axes' bottom edge)
   - the `plot_alignment()` and `plot_arcs_compare()` sequence rows have centered
