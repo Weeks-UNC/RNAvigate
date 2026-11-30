@@ -2,6 +2,135 @@
 
 ## Unreleased
 
+### Tracks: `tracks=` and `plot_tracks()`
+
+A **track** is a band drawn along a plot's nucleotide axis. Plots that draw tracks now
+share one model, the **track stack**, with a fixed physical size: a track height unit
+is 1/16 in in every plot, so tracks keep their size at any figure size, region length,
+or print width. A **profile track** draws a profile as one colored cell per nucleotide,
+which stays readable on RNAs where profile bars are too thin to see. See the
+[tracks guide](https://rnavigate.readthedocs.io/en/latest/guides/tracks.html).
+
+New arguments and plots:
+
+- adds `tracks=` to `plot_arcs()`, `plot_profile()`, `plot_skyline()`, and
+  `plot_circle()`: a list of track dictionaries, drawn top to bottom in list order
+  (on a circle, from the outside in), above the tracks from `annotations=`,
+  `domains=`, and `seqbar=`. Each dictionary draws exactly one track
+  - types: `profile`, `domains`, `annotations` (a list overlays in one track),
+    `sequence`, and `gap` (`{"gap": n}` adds `n` units of space)
+  - optional keys: `height` (track height units; defaults are sequence 2, annotations
+    2, domains 3, profile 3), `label`, `shared` (resolve once from the first sample and
+    draw on every axes), and `font` (`family`, `size`, `weight`, `style`, `variant`,
+    `stretch`; sequence and domain tracks)
+  - a malformed track dictionary raises `ValueError` before any data is loaded
+  - `seqbar=`, `domains=`, and `annotations=` keep working as shorthand for default
+    tracks below the track dictionaries
+- adds `rnav.plot_tracks(samples, tracks)`: track stacks only, with no arcs or bars.
+  Every sample's tracks share one axes, grouped by track (`group_by="track"`, the
+  default) or by sample (`group_by="sample"`), each group under a bracket with a
+  group label, and the nucleotide axis below the whole stack. The figure is
+  0.03 in wide per nucleotide and exactly as tall as its tracks
+- adds profile tracks: `tracks=[{"profile": X}]`, where `X` is anything `profile=`
+  accepts, in the profile's own colors and with its colorbar, blank where its values
+  are missing or filtered out. A profile track of the profile drawn as bars adds no
+  second colorbar
+- adds projected sequence tracks: `tracks=[{"sequence": X}]`, where `X` is a data
+  keyword, a sequence string, or a data object, draws `X` aligned to the plotting
+  sequence: the source's nucleotide in its own color at each aligned position (so
+  mismatches show), blank where unaligned. Labelled with the keyword, else
+  "sequence". `{"sequence": True}` draws the plotting sequence
+- adds `group_by` to `plot_skyline()`: every sample's tracks are drawn once below the
+  overlaid lines, grouped as on `plot_tracks()`. The `annotations=`, `domains=`, and
+  `seqbar=` tracks come from the first sample, below the track dictionaries; an
+  invalid `group_by` raises `ValueError`
+- adds `track_labels` to `plots.AP`, `plots.Profile`, `plots.Skyline`, `plots.Circle`,
+  and `plots.Tracks`: `plot_kwargs={"track_labels": False}` hides every track label
+  (and bracket)
+
+Circle plots:
+
+- `plot_circle()` draws `annotations=` as annotation tracks outside the nucleotide
+  ring: one 1/8-in track per annotation, the first nearest the ring, labelled in the
+  5'/3' opening. Every annotation type works; span, primer, and group annotations used
+  to raise. At the default size the ring keeps its radius and the figure grows by the
+  stack; with `width_ax_in`/`height_ax_in` the ring shrinks to fit. Tracks keep their
+  size in inches when the figure is resized
+- `plot_circle(tracks=)` can draw every track type around the ring, including sequence
+  and domain tracks, which circle plots had no way to draw. Letters follow the circle
+  clockwise, never flipped; domain names are flipped on the bottom half. A gap track
+  is unrelated to `gap=`, the 5'/3' opening in degrees
+- every circle plot draws outward major and minor tick marks at the `nt_ticks`
+  positions on the outer spine
+- (BEHAVIOR CHANGE) `plot_circle()` maps every sample's data to the plotting sequence
+  resolved from the first sample, as `plot_arcs()` does, so a `sequence=` keyword is
+  no longer resolved separately for each sample
+
+### Track building blocks
+
+- adds `rnavigate.plots.track_stack.TrackStack`, the one model for the tracks drawn
+  along a plot's nucleotide axis: default heights and labels, shorthand order, gap
+  tracks, and drawing in 1/16-in units
+  - `TrackStack.grouped()` orders every sample's tracks into track groups and plans
+    their brackets (`TrackStack.brackets`)
+  - `draw_linear(anchor="baseline" | "below_axes")` draws the stack up from y = 0 or
+    down from the axes' bottom edge, with brackets and group labels left of the track
+    labels
+  - `draw_circular()` draws the stack outward from a circle plot's ring
+- adds `rnavigate.plots.track_transform()` and `circle_track_transform()` to build
+  live transforms for track bands (in data units or inches), which follow later
+  changes to the axes limits and figure size
+- adds `rnavigate.plots.plot_profile_track()`, `plot_sequence_track_circle()`,
+  `plot_domain_track_circle()`, `plot_profile_track_circle()`, and
+  `plot_annotation_track_circle()`
+- adds `rnavigate.plots.plot_annotation_bars()`, bar-mode annotation drawing split out
+  of `plot_annotation_track()`
+- adds `rnavigate.plots.Tracks`, the plot behind `plot_tracks()`: always one axes
+  (`rows`/`cols` raise)
+- adds `Skyline.plot_tracks()`, called once after the per-sample `plot_data()` calls,
+  which draws every sample's tracks, and `tracks=` to `AP.plot_data()` and
+  `Profile.plot_data()`
+- adds `track_stack_in` to `Profile.set_axis()`: the nucleotide axis sits that far
+  below the axes
+
+### Changes to how default figures look
+
+- (AESTHETIC CHANGE) the sequence track is 1/8 in tall with its letters centered
+  vertically (letters used to sit on the track's bottom edge), on every plot that
+  draws one
+- (AESTHETIC CHANGE) arc-plot tracks are a fixed physical size (1/16 in per unit:
+  sequence 1/8 in, domains 3/16 in, each annotation 1/8 in) and keep it when the
+  figure is resized or printed narrow; they used to scale with the arcs. Top-panel
+  arcs and bars are lifted above the tracks
+- (AESTHETIC CHANGE) domain names are a fixed 9 pt at every track height (they were
+  1.5 times the track height in data units, which was 9 pt at the default heights)
+- (AESTHETIC CHANGE) arc-plot track labels are drawn as a tick mark and right-aligned
+  text at the axes' left edge rather than as y-tick labels, and the left margin (and
+  the gap between columns) grows to fit the widest label instead of a fixed 0.5 in
+- (AESTHETIC CHANGE) profile-plot tracks (`plot_profile()`) are labelled by default
+  ("sequence", "domains", annotation names) and are a fixed physical size below the
+  axes, in track stack order: annotations top to bottom in list order (the first
+  annotation used to sit lowest), then domains, then the sequence. The bottom margin
+  and the gap between rows grow by the stack's height, so the stack is not clipped,
+  and the left margin grows to fit the widest label
+- (AESTHETIC CHANGE) skyline-plot tracks (`plot_skyline()`) are labelled by default,
+  as on profile plots, and are a fixed physical size below the axes, in track stack
+  order (the first annotation used to sit lowest). The bottom margin grows by the
+  stack's height and the left margin by the widest label; the stack used to be sized
+  as a fraction of the axes height
+- (AESTHETIC CHANGE) the `plot_shapemapper()` sequence row is a 1/8-in band along the
+  bottom edge of the profile axes, with centered letters (letters sat on the axes'
+  bottom edge)
+- (AESTHETIC CHANGE) the `plot_alignment()` and `plot_arcs_compare()` sequence rows
+  have centered letters (the second sequence used to hang from the top edge of its
+  row), and the `plot_arcs_compare()` middle area grows from about 0.18 in to 0.375 in:
+  two 1/8-in sequence rows, 1/8 in apart, with the second sequence's nucleotide
+  numbers at the top of the area
+- `plot_sequence_track()` draws nothing at "." positions (unaligned positions of an
+  aligned sequence); they were drawn as a grey "." letter or bar
+
+### API changes
+
 - (API CHANGE) the track primitives in `rnavigate.plots` draw one track type into a
   band of a given transform: `transform`, `offset`, and `height` replace `yvalue`,
   `ytrans`, `top`, and `bottom`. There are no wrappers for the old signatures
@@ -13,139 +142,30 @@
   - `plot_annotation_track(ax, annotation, transform, offset, height, region="all")`;
     `mode` is gone and `mode="bar"` moves to `plot_annotation_bars()`
   - `plot_sequence_alignment(ax, alignment, labels, transform, offset, height)`
-- adds `rnavigate.plots.track_transform()` to build transforms for track bands, in
-  data units or inches, from a data value or the axes edge
-- adds `rnavigate.plots.plot_annotation_bars()`, bar-mode annotation drawing split out
-  of `plot_annotation_track()`
-- adds a `font` dictionary (`family`, `size`, `weight`, `style`, `variant`, `stretch`)
-  to `plot_sequence_track()` and `plot_domain_track()`
-- an invalid `annotation_mode` / `annotations_mode` with annotations now raises
-  `ValueError` instead of `AssertionError`
-- fixes `profile=` and `interactions=` dicts with a `"sequence"` key being changed by
-  plotting: the dict kept the first sample's resolved sequence, so later samples (and
-  later calls) positioned `exclude_nts`/`isolate_nts` against the first sample's data
-- fixes bar-mode annotation spans (`annotation_mode="bar"`, `annotations_mode="bar"`)
-  covering an extra 0.5 nt on each side: a span from 1 to 12 now covers 0.5 to 12.5
-- adds `rnavigate.plots.track_stack.TrackStack`, one model for the tracks drawn along
-  a plot's nucleotide axis: default heights and labels, shorthand order, gap tracks,
-  and drawing in fixed 1/16-in track height units. Arc plots draw their tracks through
-  it
-- adds `tracks=` to `plot_arcs()`: a list of track dictionaries drawn above the
-  `annotations=`, `domains=`, and `seqbar=` tracks, one track per dictionary. Types
-  are `profile`, `domains`, `annotations` (a list overlays in one track), `sequence`,
-  and `gap`, with optional `height`, `label`, `shared`, and
-  `font` keys. A malformed track dictionary raises `ValueError` before any data is
-  loaded
-- adds projected sequence tracks: `tracks=[{"sequence": X}]`, where `X` is a data
-  keyword, a sequence string, or a data object, draws `X` aligned to the plotting
-  sequence: the source's nucleotide in its own color at each aligned position (so
-  mismatches show), blank where unaligned. Labelled with the keyword, else
-  "sequence". `{"sequence": True}` still draws the plotting sequence
-- `plot_sequence_track()` draws nothing at "." positions (unaligned positions of an
-  aligned sequence); they were drawn as a grey "." letter or bar
-- fixes `sequence=` (and other sequence arguments) raising `OSError: File name too
-  long` for a sequence string longer than 255 nucleotides
-- adds `tracks=` to `plot_profile()`, with the same track dictionaries as
-  `plot_arcs()`. Tracks are drawn directly below the bars, above the `annotations=`,
-  `domains=`, and `seqbar=` tracks, with the nucleotide axis below the whole stack. A
-  profile track of the profile drawn as bars adds no second colorbar
-- adds `track_labels` to `plots.Profile` (`plot_kwargs={"track_labels": False}` on
-  `plot_profile()` hides every track label), and `tracks=` to `Profile.plot_data()`
-- adds `anchor="below_axes"` to `TrackStack.draw_linear()`: draws the stack down from
-  the axes' bottom edge
-- adds `track_stack_in` to `Profile.set_axis()`: the nucleotide axis sits that far
-  below the axes
-- adds `rnavigate.plots.plot_profile_track()`: a profile as one colored cell per
-  nucleotide in a track band, in the profile's own colors, blank where its values
-  are missing or filtered out
-- adds `rnav.plot_tracks(samples, tracks)`: track stacks only, with no arcs or bars.
-  Every sample's tracks share one axes, grouped by track (`group_by="track"`, the
-  default) or by sample (`group_by="sample"`), each group under a bracket with a
-  group label, and the nucleotide axis below the whole stack. The figure is
-  0.03 in wide per nucleotide and exactly as tall as its tracks
-- adds `rnavigate.plots.Tracks`, the plot behind `plot_tracks()`: always one axes
-  (`rows`/`cols` raise), with `track_labels` to hide every label and bracket
-- adds `TrackStack.grouped()`, which orders every sample's tracks into track groups
-  and plans their brackets (`TrackStack.brackets`); `draw_linear()` draws brackets
-  and group labels left of the track labels
-- adds `tracks=` and `group_by` to `plot_skyline()`: every sample's tracks are drawn
-  once below the overlaid lines, grouped as on `plot_tracks()` (by track or by
-  sample, under bracketed group labels, with the sample labels as plain text). The
-  `annotations=`, `domains=`, and `seqbar=` tracks come from the first sample, below
-  the track dictionaries; an invalid `group_by` raises `ValueError`
-- adds `track_labels` to `plots.Skyline` (`plot_kwargs={"track_labels": False}` on
-  `plot_skyline()` hides every track label and bracket)
-- adds `Skyline.plot_tracks()`, called once after the per-sample `plot_data()` calls,
-  which draws every sample's tracks
-- (API CHANGE) `Skyline.plot_data()` draws one sample's lines only: `annotations`,
-  `domains`, `seqbar`, and `annotations_mode` move to `Skyline.plot_tracks()`, and
-  `Skyline.track_height` is removed
-- `plot_circle()` draws `annotations=` as annotation tracks outside the nucleotide
-  ring: one 1/8-in track per annotation, the first nearest the ring, labelled in the
-  5'/3' opening (`plot_kwargs={"track_labels": False}` hides the labels). Every
-  annotation type works; span, primer, and group annotations used to raise. At the
-  default size the ring keeps its radius and the figure grows by the stack; with
-  `width_ax_in`/`height_ax_in` the ring shrinks to fit. Tracks keep their size in
-  inches when the figure is resized
-- adds `rnavigate.plots.circle_track_transform()` and
-  `rnavigate.plots.plot_annotation_track_circle()`, and `TrackStack.draw_circular()`
-- adds `track_labels` to `plots.Circle`
-- adds `tracks=` to `plot_circle()`: a list of track dictionaries (`profile`,
-  `sequence` including projected sequences, `domains`, `annotations`, and `gap`, with
-  the same keys and `ValueError`s as `plot_arcs()`) drawn as circular tracks outside
-  the ring, the first dictionary farthest from the ring and the `annotations=` tracks
-  nearest it. This is the only way to draw sequence and domain tracks on a circle
-  plot. A gap track is unrelated to `gap=`, the 5'/3' opening in degrees
-- adds `rnavigate.plots.plot_sequence_track_circle()` (letters follow the circle
-  clockwise, never flipped), `plot_domain_track_circle()` (names flipped on the bottom
-  half), and `plot_profile_track_circle()` (one cell per nucleotide in the profile's
-  colors, NaN transparent)
-- `plot_circle()` maps every sample's data to the plotting sequence resolved from the
-  first sample, as `plot_arcs()` does, so a `sequence=` keyword is no longer resolved
-  separately for each sample
 - (API CHANGE) removes `rnavigate.plots.plot_annotation_circle()`, the highlight at
   the ring, with no option to keep it
 - (API CHANGE) `Circle.set_figure_size()` makes square axes: `width_ax_in` or
   `height_ax_in` sets both (the smaller, if both are given), as does the smaller of
   `width_ax_rel` and `height_ax_rel`
+- (API CHANGE) `Skyline.plot_data()` draws one sample's lines only: `annotations`,
+  `domains`, `seqbar`, and `annotations_mode` move to `Skyline.plot_tracks()`, and
+  `Skyline.track_height` is removed
 - (API CHANGE) removes `AP.plot_data(track_height=)`; `plot_arcs_compare()` now
   reserves its middle area with an internal gap track through `AP.plot_data(tracks=)`
 - (API CHANGE) removes `track_height`, `yticks`, and `ylabels` from `AP.set_axis()`;
   arc plots no longer use y ticks for tracks
-- (AESTHETIC CHANGE) changes to how default figures look:
-  - the sequence track is 1/8 in tall with its letters centered vertically (letters
-    used to sit on the track's bottom edge), on every plot that draws one
-  - arc-plot tracks are a fixed physical size (1/16 in per unit: sequence 1/8 in,
-    domains 3/16 in, each annotation 1/8 in) and keep it when the figure is resized or
-    printed narrow; they used to scale with the arcs. Top-panel arcs and bars are
-    lifted above the tracks
-  - domain names are a fixed 9 pt at every track height (they were 1.5 times the
-    track height in data units, which was 9 pt at the default heights)
-  - arc-plot track labels are drawn as a tick mark and right-aligned text at the axes'
-    left edge rather than as y-tick labels, and the left margin (and the gap between
-    columns) grows to fit the widest label instead of a fixed 0.5 in
-  - profile-plot tracks (`plot_profile()`) are labelled by default ("sequence",
-    "domains", annotation names) with a tick mark and right-aligned text at the axes'
-    left edge, and the left margin grows to fit the widest label
-  - profile-plot tracks are a fixed physical size (1/16 in per unit, as on arc plots)
-    below the axes, in track stack order: annotations top to bottom in list order
-    (the first annotation used to sit lowest), then domains, then the sequence. The
-    bottom margin and the gap between rows grow by the stack's height, so the stack
-    is not clipped
-  - skyline-plot tracks (`plot_skyline()`) are labelled by default, as on profile
-    plots, and are a fixed physical size (1/16 in per unit) below the axes, in track
-    stack order (the first annotation used to sit lowest). The bottom margin grows by
-    the stack's height and the left margin by the widest label; the stack used to be
-    sized as a fraction of the axes height
-  - every circle plot (`plot_circle()`) draws outward major and minor tick marks at
-    the `nt_ticks` positions on the outer spine
-  - the `plot_shapemapper()` sequence row is a 1/8-in band along the bottom edge of the
-    profile axes, with centered letters (letters sat on the axes' bottom edge)
-  - the `plot_alignment()` and `plot_arcs_compare()` sequence rows have centered
-    letters (the second sequence used to hang from the top edge of its row)
-  - the `plot_arcs_compare()` middle area grows from about 0.18 in to 0.375 in: two
-    1/8-in sequence rows, 1/8 in apart, with the second sequence's nucleotide numbers
-    at the top of the area
+- an invalid `annotation_mode` / `annotations_mode` with annotations now raises
+  `ValueError` instead of `AssertionError`
+
+### Fixes
+
+- fixes `profile=` and `interactions=` dicts with a `"sequence"` key being changed by
+  plotting: the dict kept the first sample's resolved sequence, so later samples (and
+  later calls) positioned `exclude_nts`/`isolate_nts` against the first sample's data
+- fixes bar-mode annotation spans (`annotation_mode="bar"`, `annotations_mode="bar"`)
+  covering an extra 0.5 nt on each side: a span from 1 to 12 now covers 0.5 to 12.5
+- fixes `sequence=` (and other sequence arguments) raising `OSError: File name too
+  long` for a sequence string longer than 255 nucleotides
 
 ## 1.1.5 (October 8, 2026)
 
