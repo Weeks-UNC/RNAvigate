@@ -9,7 +9,9 @@
     // Install the project in editable mode after the workspace is mounted.
     // All dependencies are already baked into /opt/venv by the Dockerfile,
     // so this step is fast (no network round-trip needed).
-    "postCreateCommand": "uv pip install -e . --no-deps && python -m ipykernel install --name python3 --sys-prefix && pre-commit install",
+    // The kernel is registered with the venv's interpreter by absolute path, so it
+    // never depends on which `python` PATH finds first.
+    "postCreateCommand": "uv pip install -e . --no-deps && /opt/venv/bin/python -m ipykernel install --name python3 --display-name 'Python 3 (RNAvigate)' --sys-prefix && pre-commit install",
     // Configure tool-specific properties.
     "customizations": {
         "vscode": {

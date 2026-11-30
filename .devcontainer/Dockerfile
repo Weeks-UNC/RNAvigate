@@ -11,6 +11,11 @@ RUN apt-get update && apt-get install -y pandoc && rm -rf /var/lib/apt/lists/*
 ENV UV_PROJECT_ENVIRONMENT=/opt/venv
 ENV VIRTUAL_ENV=/opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
+# The base image's /etc/profile.d/00-restore-env.sh puts the system Python's
+# directories back in front on every login shell (VS Code terminals and
+# postCreateCommand run through one), so a bare `python` would miss the venv.
+# This later script puts the venv first again.
+RUN echo 'export PATH="/opt/venv/bin:$PATH"' > /etc/profile.d/99-venv-path.sh
 
 # Pre-install all Python dependencies at image-build time using the lockfile.
 # --no-install-project: skips installing the project itself because the source
