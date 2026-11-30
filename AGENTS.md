@@ -102,6 +102,10 @@ Do not reverse these without explicit discussion. See `ARCHITECTURE.md` for rati
 - Confirm `ARCHITECTURE.md` and `TODO.md` reflect all changes.
 - Provide a one-paragraph summary of what changed and why.
 
+### Committing
+
+- No `Co-Authored-By: Claude` trailer (or any other AI attribution) in commit messages.
+
 ---
 
 ## 7. Documentation Standards (`docs/source/`)
