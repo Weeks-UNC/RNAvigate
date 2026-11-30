@@ -16,6 +16,7 @@ from rnavigate.plots.functions.tracks import (
     plot_annotation_bars,
     plot_annotation_track,
     plot_domain_track,
+    plot_profile_track,
     plot_sequence_track,
     track_transform,
 )
@@ -49,6 +50,7 @@ __all__ = [
     "plot_annotation_bars",
     "plot_annotation_track",
     "plot_domain_track",
+    "plot_profile_track",
     "plot_sequence_track",
     "track_transform",
     "plot_annotation_ss",

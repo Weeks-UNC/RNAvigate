@@ -571,6 +571,7 @@ def plot_arcs(
     profile2=None,
     annotations=None,
     domains=None,
+    tracks=None,
     # optional data display
     labels=None,
     nt_ticks=(20, 5),
@@ -625,6 +626,42 @@ def plot_arcs(
         Annotations used to highlight regions or sites of interest
     domains : data keyword string or data object, defaults to None
         domains to label along x-axis
+    tracks : list of track dictionaries, defaults to None
+        Tracks drawn between the bottom and top panels, top to bottom in list
+        order, above the tracks from `annotations`, `domains`, and `seqbar`. Each
+        dictionary draws exactly one track and has exactly one type key:
+            {"profile": profile}
+                one colored cell per nucleotide, in the profile's own colors,
+                blank where the profile has no value; adds the profile's
+                colorbar. `profile` is anything `profile` accepts, including a
+                profile dictionary with filter options nested inside, e.g.
+                {"profile": {"profile": "shapemap", "exclude_nts": [1, 2]}}
+            {"domains": domains}
+                all domains in one track, as `domains`
+            {"annotations": annotation or list of annotations}
+                a list is overlaid in one track, later on top. Compare
+                ``annotations=[a, b]``, which draws two tracks, with
+                ``tracks=[{"annotations": [a, b]}]``, which draws one
+            {"sequence": True}
+                the plotting sequence
+            {"gap": n}
+                n track height units of empty space; takes no other keys
+        Optional keys (not on gaps):
+            "height" : positive number, in track height units (1/16 in).
+                Defaults: sequence 2, annotations 2, domains 3, profile 3
+            "label" : str. Defaults: the profile's colorbar title (else its
+                metric), "domains", the annotation names joined by ", ", or
+                "sequence". False, None, or "" hides the label and its tick.
+                ``plot_kwargs={"track_labels": False}`` hides every label
+            "shared" : bool, defaults to False. If True, the track is resolved
+                once from the first sample and drawn the same on every axes;
+                otherwise each sample's axes shows that sample's data
+            "font" : dict of matplotlib font properties ("family", "size",
+                "weight", "style", "variant", "stretch") for the domain names or
+                sequence letters; sequence and domain tracks only. Has no effect
+                when sequences are drawn as bars
+        The shorthand tracks are always drawn too: ``{"sequence": True}`` with the
+        default ``seqbar=True`` draws two sequence tracks.
     labels : list of strings, defaults to sample.sample for each sample
         list containing Labels to be used in plot legends
     nt_ticks : tuple of two integers, defaults to (20, 5)
@@ -636,8 +673,10 @@ def plot_arcs(
         e.g. use 1/10 to scale values down 10-fold, use 10 to scale up
         if profile2 is provided, a list of 2 values sets independent scale
         factors: [scale_for_profile, scale_for_profile2]
+        Does not apply to profile tracks.
     plot_error : bool, defaults to False
         Whether to plot error bars, values are determined by profile.metric
+        Does not apply to profile tracks.
     annotation_mode : { "track" | "bars"}, default "track"
         "track" will highlight annotations along the x-axis
         "bars" will use a vertical transparent bar over the plot
@@ -684,6 +723,7 @@ def plot_arcs(
         alignment=sequence.null_alignment,
         annotations=annotations,
         domains=domains,
+        tracks=tracks,
         structure=structure,
         structure2=structure2,
         profile=profile,

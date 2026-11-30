@@ -243,6 +243,9 @@ class AP(plots.Plot):
         self._add_track_stack(stack, label_artists)
         if any(band.type == "sequence" for band in stack.bands):
             self.add_colorbar_args(styles.get_nt_cmap())
+        for band in stack.bands:
+            if band.type == "profile":
+                self.add_colorbar_args(band.value.cmap)
         self.set_axis(ax=ax, sequence=sequence.sequence, nt_ticks=nt_ticks)
         if title:
             ax.set_title(label)

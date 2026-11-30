@@ -77,6 +77,21 @@ def test_plot_arcs(tpp):
     assert isinstance(result, plots.AP)
 
 
+def test_plot_arcs_tracks(rnasep_1, rnasep_2):
+    result = rnav.plot_arcs(
+        samples=[rnasep_1, rnasep_2],
+        sequence="shapemap",
+        structure="ss_pdb",
+        interactions=[{"interactions": "ringmap"}, {"interactions": "pairmap"}],
+        tracks=[
+            {"profile": "shapemap"},
+            {"gap": 1},
+            {"sequence": True, "shared": True, "font": {"size": 6}},
+        ],
+    )
+    assert isinstance(result, plots.AP)
+
+
 def test_plot_arcs_compare(rnasep_1, rnasep_2):
     result = rnav.plot_arcs_compare(
         samples=[rnasep_1, rnasep_2], sequence="ss_pdb", structure="ss_pdb"

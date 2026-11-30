@@ -16,12 +16,24 @@ from rnavigate import data
 from rnavigate.plots.functions.tracks import (
     plot_annotation_track,
     plot_domain_track,
+    plot_profile_track,
     plot_sequence_track,
     track_transform,
 )
 
 TRACK_HEIGHT_UNIT_IN = 1 / 16
-TRACK_TYPES = ("profile", "domains", "annotations", "sequence", "gap")
+# The track dictionary schema: each type key and the optional keys it accepts. A gap
+# takes only its height, as its value. `PlottingArgumentParser` validates track
+# dictionaries against this, and `font` against
+# `rnavigate.plots.functions.tracks.FONT_PROPERTIES`.
+TRACK_KEYS = {
+    "profile": ("height", "label", "shared"),
+    "domains": ("height", "label", "shared", "font"),
+    "annotations": ("height", "label", "shared"),
+    "sequence": ("height", "label", "shared", "font"),
+    "gap": (),
+}
+TRACK_TYPES = tuple(TRACK_KEYS)
 DEFAULT_HEIGHTS = {"sequence": 2, "annotations": 2, "domains": 3, "profile": 3}
 
 
@@ -206,7 +218,7 @@ class TrackStack:
                         ax, annotation, transform, offset, height, region
                     )
             elif band.type == "profile":
-                raise NotImplementedError("profile tracks cannot be drawn yet")
+                plot_profile_track(ax, band.value, transform, offset, height, region)
             if track_labels and band.label is not None:
                 label_artists.extend(
                     _draw_label(ax, band.label, transform, offset + height / 2)

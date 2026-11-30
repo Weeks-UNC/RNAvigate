@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import matplotlib as mp
+import matplotlib.colors as mp_colors
 import matplotlib.patches as mp_patches
 import matplotlib.transforms as mp_transforms
 import numpy as np
 from matplotlib.axes import Axes
+from matplotlib.collections import QuadMesh
 
 from rnavigate import data, styles
 
@@ -201,6 +203,64 @@ def plot_sequence_track(
             transform=transform,
         )
     ax.set_ylim(ymin, ymax)
+
+
+def plot_profile_track(
+    ax: Axes,
+    profile: data.Profile,
+    transform: mp_transforms.Transform,
+    offset: float,
+    height: float,
+    region: tuple[int, int] | str = "all",
+) -> QuadMesh:
+    """Plot a profile track into a band along the x-axis of a plot.
+
+    Each nucleotide is one cell, 1 nt wide, filling the band, in the color its bar
+    would have: the profile's own colormap and normalization, from
+    ``profile.get_plotting_dataframe()["Colors"]``. Cells are transparent exactly
+    where "Values" is NaN: missing data, positions outside the profile's alignment,
+    and positions masked by ``profile.filter()``.
+
+    Parameters
+    ----------
+    ax : matplotlib.axes.Axes
+        The axes to plot the profile track on.
+    profile : rnavigate.data.Profile
+        The profile to plot.
+    transform : matplotlib.transforms.Transform
+        Maps (nucleotide, y) to display coordinates. See `track_transform`.
+    offset : float
+        The bottom edge of the band, in the y units of `transform`.
+    height : float
+        The height of the band, in the y units of `transform`.
+    region : tuple of 2 int, defaults to "all"
+        Start and end positions of the region to plot. If "all", plot the entire
+        sequence.
+
+    Returns
+    -------
+    matplotlib.collections.QuadMesh
+        The cells, drawn as one mesh.
+    """
+    mn, mx = profile.get_region(region)
+    plotting_data = profile.get_plotting_dataframe().iloc[mn - 1 : mx]
+    colors = mp_colors.to_rgba_array(plotting_data["Colors"].to_numpy())
+    colors[plotting_data["Values"].isna().to_numpy(), 3] = 0
+    edges = np.arange(mn, mx + 2) - 0.5
+    mesh = ax.pcolormesh(
+        edges,
+        [offset, offset + height],
+        np.zeros((1, mx - mn + 1)),
+        shading="flat",
+        edgecolors="face",
+        linewidth=0,
+        clip_on=False,
+        transform=transform,
+    )
+    # without an array, the mesh uses the face colors rather than a colormap
+    mesh.set_array(None)
+    mesh.set_facecolor(colors)
+    return mesh
 
 
 def plot_annotation_track(

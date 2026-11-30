@@ -247,6 +247,7 @@ Sixteen high-level functions (`plot_arcs`, `plot_ss`, `plot_circle`, etc.). Each
 #### `helper_functions.py`
 
 - `PlottingArgumentParser`: accepts `samples` + data-keyword kwargs, resolves each keyword to a data object per sample, handles optional sequence alignment via `fit_data`.
+  - It also validates and resolves `tracks=`. A private `_parse_tracks` checks the shape of every track dictionary before any data is resolved; then each type value is resolved and aligned per sample like its same-named argument (`{"sequence": True}` becomes the plotting sequence, `alignment.target_sequence`). A shared track is resolved once, from the first sample, and the same dictionary goes into every sample's list. Plot classes receive these resolved track dictionaries and do not validate them. The schema itself lives in `plots/` and is imported here (`TRACK_KEYS` from `track_stack.py`, `FONT_PROPERTIES` from `functions/tracks.py`), so there is one source of truth.
 - `resolve_data()` (exposed at `rnav.resolve_data`): resolves a single flexible data argument (bare `Data` object, data keyword, or filter/colorscheme dict) into a fully-resolved `Data` object. Used by `PlottingArgumentParser`
 - `fit_data()`: recursively aligns any `Data` object (or list/dict of them) to a target sequence via `AlignmentChain`.
 
@@ -385,7 +386,7 @@ Low-level, stateless functions that draw onto a given `matplotlib.Axes`. Organiz
 
 - `functions.py`: axes helpers (`adjust_spines`, `clip_spines`, `get_nt_ticks`), arc drawing (`plot_interactions_arcs`, `get_arc_shape`, `get_arc_height`), profile bar/skyline drawing, and `plot_sequence_alignment` in band form `(ax, alignment, labels, transform, offset, height)`.
 - `tracks.py`: linear track elements.
-  - **Band primitives** each draw one track type into a band of a given transform: `plot_sequence_track`, `plot_domain_track` (both take `font`), and `plot_annotation_track`, with the signature `(ax, data, transform, offset, height, region="all")`. `transform` maps (nucleotide, y) to display coordinates; `offset` and `height` are in its y units. Callers place bands; primitives never compute positions from axes limits.
+  - **Band primitives** each draw one track type into a band of a given transform: `plot_sequence_track`, `plot_domain_track` (both take `font`), `plot_annotation_track`, and `plot_profile_track` (one `pcolormesh` cell per nucleotide in the profile's colors), with the signature `(ax, data, transform, offset, height, region="all")`. `transform` maps (nucleotide, y) to display coordinates; `offset` and `height` are in its y units. Callers place bands; primitives never compute positions from axes limits.
   - `track_transform(ax, y, coords="data" | "axes", unit="inch" | "data")` builds those transforms: x in data units, y measured from an origin (a data value or an axes fraction) in inches or data units. It is live: it follows later changes to the axes limits and figure size.
   - `plot_annotation_bars(ax, annotation, region)` draws bar-mode annotations (shaded spans, dotted site lines) over the data area. It is not a track.
 - `ss.py`: secondary structure elements — nucleotide scatter, base-pair lines, interaction lines, annotation highlights.
@@ -697,10 +698,11 @@ sequenceDiagram
     participant AP as AP (plot object)
     participant fit_data
 
-    User->>plot_fn: plot_arcs(samples=[s1,s2], profile="shapemap", ...)
+    User->>plot_fn: plot_arcs(samples=[s1,s2], profile="shapemap", tracks=[...])
     plot_fn->>PAP: PAP(samples, labels, **data_keywords)
+    PAP->>PAP: _parse_tracks(tracks): shape checks, before any data loads
     loop for each sample
-        PAP->>PAP: sample.get_data(keyword)
+        PAP->>PAP: sample.get_data(keyword) (and each track dictionary's type value)
         PAP->>fit_data: fit_data(data_obj, alignment)
         fit_data->>fit_data: AlignmentChain(src→target)
         fit_data-->>PAP: aligned data object
@@ -709,7 +711,7 @@ sequenceDiagram
     plot_fn->>AP: AP(num_samples=2, nt_length=...)
     loop for each sample data dict
         plot_fn->>AP: ap.plot_data(**data_dict)
-        AP->>AP: TrackStack(...).draw_linear(), then plots/functions/* primitives
+        AP->>AP: TrackStack(tracks, shorthand).draw_linear(), then plots/functions/* primitives
     end
     plot_fn->>AP: ap.plot_colorbars()
     plot_fn-->>User: AP object
@@ -790,6 +792,8 @@ graph LR
     pf --> hf
     hf --> dd
     hf --> aln
+    hf --> stack
+    hf --> pfuncs
     plotsbase --> sty
     plotsubs --> plotsbase
     plotsubs --> pfuncs

@@ -2,10 +2,39 @@
 retreiving aligned data objects, and resolve_data for resolving flexible
 data-keyword arguments into fully-resolved Data objects."""
 
+from numbers import Real
+
 from rnavigate import Sample, data
 from rnavigate.data_loading import get_sequence
+from rnavigate.plots.functions.tracks import FONT_PROPERTIES
+from rnavigate.plots.track_stack import TRACK_KEYS
 
 __all__ = ["fit_data", "resolve_data", "PlottingArgumentParser"]
+
+_TRACK_CLASSES = {
+    "profile": data.Profile,
+    "domains": list,
+    "annotations": data.Annotation,
+}
+
+
+def _track_type_keys(track):
+    """Return the type keys of a track dictionary (exactly one if it is valid)."""
+    return [key for key in track if key in TRACK_KEYS]
+
+
+def _is_track_data(track_type, value):
+    """Whether a resolved type value is data a track of `track_type` can draw.
+
+    A profile track takes one Profile. Domain and annotation tracks take one
+    Annotation or a non-empty list of them.
+    """
+    if track_type == "profile":
+        return isinstance(value, data.Profile)
+    annotations = value if isinstance(value, list) else [value]
+    return bool(annotations) and all(
+        isinstance(each, data.Annotation) for each in annotations
+    )
 
 
 def _parse_plot_kwargs(plot_kwargs, plot):
@@ -160,6 +189,8 @@ class PlottingArgumentParser:
                 data_dict[key] = self._parse_interactions(value, False)
             elif key == "annotations":
                 data_dict[key] = self._parse_annotations(value)
+            elif key == "tracks":
+                data_dict[key] = self._parse_tracks(value)
         self.data_dicts = []
         classes = {
             # in order of approximate usage
@@ -169,9 +200,16 @@ class PlottingArgumentParser:
             "interactions": data.Interactions,
             "domains": list,
         }
+        shared_tracks = {}
         for sample, label in zip(self.samples, self.labels):
             this_data_dict = {"label": label}
             for key, value in data_dict.items():
+                if key == "tracks":
+                    this_data_dict[key] = [
+                        self._resolve_track(track, sample, alignment, shared_tracks, i)
+                        for i, track in enumerate(value)
+                    ]
+                    continue
                 if key == "sequence":
                     new_value = get_sequence(value, sample)
                     new_value = fit_data(new_value, alignment)
@@ -257,6 +295,142 @@ class PlottingArgumentParser:
         if isinstance(annotations, (data.Annotation, str)):
             return [annotations]
         raise error
+
+    def _parse_tracks(self, tracks):
+        """Check the shape of every track dictionary, before any data is resolved.
+
+        Parameters
+        ----------
+        tracks : None or list of dict
+            Track dictionaries. None is converted to [].
+
+        Returns
+        -------
+        list of dict
+            The track dictionaries, unresolved.
+
+        Raises
+        ------
+        ValueError
+            If `tracks` is not a list of dictionaries, or a track dictionary breaks
+            the schema: not exactly one type key, a key its type does not allow, a
+            `height` or gap that is not a positive number, a `shared` that is not a
+            bool, or a `font` that is not a dictionary of known font properties.
+        """
+        if tracks is None:
+            return []
+        expected = (
+            "tracks must be a list of track dictionaries, e.g. "
+            '[{"profile": "shapemap"}, {"gap": 1}]'
+        )
+        if not isinstance(tracks, list):
+            raise ValueError(f"{expected}, got {tracks!r}.")
+        for track in tracks:
+            if not isinstance(track, dict):
+                raise ValueError(f"{expected}, got an entry {track!r}.")
+            type_keys = _track_type_keys(track)
+            if len(type_keys) != 1:
+                raise ValueError(
+                    f"Track dictionary {track!r} must have exactly one type key, got "
+                    f"{len(type_keys)}. Type keys: {', '.join(TRACK_KEYS)}."
+                )
+            (track_type,) = type_keys
+            allowed = TRACK_KEYS[track_type]
+            for key in track:
+                if key == track_type or key in allowed:
+                    continue
+                if key == "font":
+                    accepting = [t for t, keys in TRACK_KEYS.items() if "font" in keys]
+                    raise ValueError(
+                        f'"font" is not allowed on a {track_type!r} track. Track '
+                        f"types that accept it: {', '.join(accepting)}."
+                    )
+                if track_type == "gap":
+                    raise ValueError(
+                        f'A gap track takes only its height, e.g. {{"gap": 1}}, got '
+                        f"key {key!r}."
+                    )
+                raise ValueError(
+                    f"Unknown key {key!r} in {track_type!r} track dictionary. Allowed "
+                    f"keys: {', '.join((track_type, *allowed))}."
+                )
+            if track_type == "gap":
+                self._check_track_height(track["gap"], "gap")
+            if "height" in track:
+                self._check_track_height(track["height"], "height")
+            label = track.get("label")
+            if not isinstance(label, (str, type(None))) and label is not False:
+                raise ValueError(
+                    f'"label" must be a string, or False to hide it, got {label!r}.'
+                )
+            if "shared" in track and not isinstance(track["shared"], bool):
+                raise ValueError(
+                    f'"shared" must be True or False, got {track["shared"]!r}.'
+                )
+            if "font" in track:
+                self._check_track_font(track["font"])
+        return tracks
+
+    @staticmethod
+    def _check_track_height(height, key):
+        if isinstance(height, bool) or not isinstance(height, Real) or height <= 0:
+            raise ValueError(
+                f"{key!r} must be a positive number of track height units, got "
+                f"{height!r}."
+            )
+
+    @staticmethod
+    def _check_track_font(font):
+        if not isinstance(font, dict):
+            raise ValueError(
+                f'"font" must be a dictionary of font properties, got {font!r}. '
+                f"Allowed properties: {', '.join(FONT_PROPERTIES)}."
+            )
+        for key in font:
+            if key not in FONT_PROPERTIES:
+                raise ValueError(
+                    f"Unknown font property {key!r}. "
+                    f"Allowed properties: {', '.join(FONT_PROPERTIES)}."
+                )
+
+    def _resolve_track(self, track, sample, alignment, shared_tracks, index):
+        """Return `track` with its type value resolved and aligned for `sample`.
+
+        A shared track is resolved once, from the first sample it is resolved for,
+        and the same dictionary is returned for every sample.
+        """
+        if track.get("shared", False) and index in shared_tracks:
+            return shared_tracks[index]
+        (track_type,) = _track_type_keys(track)
+        value = track[track_type]
+        if track_type == "sequence":
+            if value is not True:
+                raise ValueError(
+                    f"A sequence track's value must be True (the plotting sequence) "
+                    f"for now, got {value!r}. Only True is supported yet."
+                )
+            if alignment is None:
+                raise ValueError(
+                    'A {"sequence": True} track needs a plotting sequence.'
+                )
+            value = alignment.target_sequence
+        elif track_type in _TRACK_CLASSES:
+            if value is None:
+                raise ValueError(
+                    f"A {track_type!r} track's value must name its data, got None."
+                )
+            value = resolve_data(
+                value, _TRACK_CLASSES[track_type], sample=sample, alignment=alignment
+            )
+            if not _is_track_data(track_type, value):
+                raise ValueError(
+                    f"{track[track_type]!r} did not resolve to {track_type} data "
+                    f"in {sample.sample}."
+                )
+        resolved = track | {track_type: value}
+        if track.get("shared", False):
+            shared_tracks[index] = resolved
+        return resolved
 
     def _parse_interactions(self, interactions, return_list=True):
         """Ensure interactions is the expected format.

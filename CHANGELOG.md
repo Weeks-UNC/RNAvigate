@@ -30,6 +30,15 @@
   a plot's nucleotide axis: default heights and labels, shorthand order, gap tracks,
   and drawing in fixed 1/16-in track height units. Arc plots draw their tracks through
   it
+- adds `tracks=` to `plot_arcs()`: a list of track dictionaries drawn above the
+  `annotations=`, `domains=`, and `seqbar=` tracks, one track per dictionary. Types
+  are `profile`, `domains`, `annotations` (a list overlays in one track), `sequence`
+  (`True` only for now), and `gap`, with optional `height`, `label`, `shared`, and
+  `font` keys. A malformed track dictionary raises `ValueError` before any data is
+  loaded
+- adds `rnavigate.plots.plot_profile_track()`: a profile as one colored cell per
+  nucleotide in a track band, in the profile's own colors, blank where its values
+  are missing or filtered out
 - (API CHANGE) removes `AP.plot_data(track_height=)`; `plot_arcs_compare()` now
   reserves its middle area with an internal gap track through `AP.plot_data(tracks=)`
 - (API CHANGE) removes `track_height`, `yticks`, and `ylabels` from `AP.set_axis()`;

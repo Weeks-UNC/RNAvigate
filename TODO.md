@@ -73,6 +73,8 @@
 ### Data & I/O
 
 - [ ] Tracks (1-D heatmaps) that show continuous data along the x-axis.
+  <!-- Profile tracks (`{"profile": ...}` in `tracks=`) work on `plot_arcs`; still
+       to come on `plot_profile`, `plot_skyline`, `plot_circle`, and `plot_tracks`. -->
 - [ ] MSA (Multiple Sequence Alignment) tracks
 - [ ] Annotations: support input/output file formats (issue #36)
   <!-- Priority format: GenBank (exported from SnapGene), parseable with
