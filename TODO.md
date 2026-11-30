@@ -21,6 +21,12 @@
        ticks over the full alignment, and set_xticks widens the x-limits to include
        them, while AP sizes the y-limits for the region only. -->
 
+- [ ] `data_loading.get_sequence(sequence)` raises without a sample
+  <!-- Its docstring says `sample` is optional, but it calls `sample.get_data(...)`
+       before anything else and catches only ValueError, so sample=None raises
+       AttributeError even for a literal sequence string or a Sequence object.
+       Found while implementing projected sequence tracks (ticket 13). -->
+
 ---
 
 ## Infrastructure & Packaging

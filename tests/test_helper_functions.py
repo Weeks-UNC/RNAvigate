@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import rnavigate as rnav
 from rnavigate import data
+from rnavigate.data_loading import get_sequence
 
 
 def test_resolve_data_list_of_keywords(tpp):
@@ -117,3 +118,9 @@ def test_profile_dict_is_left_unchanged(rnasep_1, rnasep_2):
         "sequence": "shapemap",
         "isolate_nts": [10],
     }
+
+
+def test_get_sequence_accepts_a_sequence_string_longer_than_a_file_name(tpp):
+    sequence = "ACGU" * 100
+
+    assert get_sequence(sequence, tpp).sequence == sequence

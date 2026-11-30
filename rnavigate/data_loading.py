@@ -209,7 +209,12 @@ def get_sequence(sequence, sample=None, default=None):
         pass
     if isinstance(sequence, data.Sequence):
         return sequence
-    if isinstance(sequence, str) and Path(sequence).exists():
+    # a long sequence string is not a file name; checking it as one raises OSError
+    if (
+        isinstance(sequence, str)
+        and len(Path(sequence).name) < 255
+        and Path(sequence).exists()
+    ):
         return data.Sequence(sequence)
     if isinstance(sequence, str) and all([nt.upper() in "AUCGT.-" for nt in sequence]):
         return data.Sequence(sequence)

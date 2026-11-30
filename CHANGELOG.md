@@ -36,6 +36,8 @@
   (`True` only for now), and `gap`, with optional `height`, `label`, `shared`, and
   `font` keys. A malformed track dictionary raises `ValueError` before any data is
   loaded
+- fixes `sequence=` (and other sequence arguments) raising `OSError: File name too
+  long` for a sequence string longer than 255 nucleotides
 - adds `rnavigate.plots.plot_profile_track()`: a profile as one colored cell per
   nucleotide in a track band, in the profile's own colors, blank where its values
   are missing or filtered out
