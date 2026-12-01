@@ -3914,7 +3914,7 @@ wheels = [
 
 [[package]]
 name = "rnavigate"
-version = "1.2.0"
+version = "1.2.1"
 source = { editable = "." }
 dependencies = [
     { name = "biopython", version = "1.85", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.10'" },

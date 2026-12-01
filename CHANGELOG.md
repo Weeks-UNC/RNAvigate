@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.2.1 (December 1, 2026)
+
+Version 1.2.0 failed its release checks and was never published to PyPI, so 1.2.1
+includes everything in 1.2.0 below.
+
+### Fixes
+
+- fixes `rnavigate.examples.quinaxoline` failing when loaded first
+- fixes `get_sequence()` raising when no sample is given
+- fixes `plot_arcs_compare(region=...)` drawing the whole alignment axis instead of
+  the region
+- fixes `SecondaryStructure.pair_nts` returning an object array on older pandas
+- sorts interactions with a stable sort, so interactions with equal values draw in
+  input order on every numpy and pandas version
+- raises the minimum biopython version to 1.80
+
+### Development
+
+- CI installs from `uv.lock` on pinned runners, and a monthly workflow tests the oldest
+  and newest allowed dependency versions
+
 ## 1.2.0 (November 30, 2026)
 
 ### Tracks: `tracks=` and `plot_tracks()`
