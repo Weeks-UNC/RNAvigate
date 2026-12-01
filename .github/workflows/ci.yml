@@ -7,17 +7,33 @@ on:
     branches: [master, main]
   workflow_call:
 
+# Runners are pinned (not ubuntu-latest) so a runner image update cannot break the build.
+# Dependencies come from uv.lock, so a failure here is a change in this repository, not
+# a new upstream release. Compatibility with other dependency versions is checked by
+# compat.yml.
 jobs:
   lockfile:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v4
       - name: Check lockfile is up to date
         run: uv lock --check
 
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+      - name: Install dev dependencies
+        run: uv sync --locked --extra dev --python 3.12
+      - name: Lint with ruff
+        run: uv run --no-sync ruff check .
+      - name: Check formatting with ruff
+        run: uv run --no-sync ruff format --check .
+
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -25,36 +41,20 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
-
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python-version }}
-          cache: "pip"
-
-      - name: Install package and dev dependencies
-        run: pip install -e ".[dev]"
-
-      - name: Lint with ruff
-        run: ruff check .
-
-      - name: Check formatting with ruff
-        run: ruff format --check .
-
+      - uses: astral-sh/setup-uv@v4
+      - name: Install package and dev dependencies from the lockfile
+        run: uv sync --locked --extra dev --python ${{ matrix.python-version }}
       - name: Run tests
-        run: pytest --tb=short
+        run: uv run --no-sync pytest --tb=short
 
   docs:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - name: Install pandoc
         run: sudo apt-get install -y pandoc
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: "pip"
-      - name: Install docs dependencies
-        run: pip install -e ".[docs]"
+      - uses: astral-sh/setup-uv@v4
+      - name: Install docs dependencies from the lockfile
+        run: uv sync --locked --extra docs --python 3.12
       - name: Build docs
-        run: sphinx-build docs/source docs/build/html -D nbsphinx_execute=never
+        run: uv run --no-sync sphinx-build docs/source docs/build/html -D nbsphinx_execute=never

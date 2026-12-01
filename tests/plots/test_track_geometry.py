@@ -42,6 +42,12 @@ from rnavigate import examples, styles  # noqa: E402
 
 SNAPSHOT = Path(__file__).with_name("track_geometry_snapshot.json.gz")
 DECIMALS = 2
+# Matplotlib releases shift the whole layout by a pixel or two (3.11 moves every artist
+# 2 px relative to 3.10). Coordinates match to within PIXEL_TOLERANCE; everything else
+# (text, font sizes, tick labels, artist counts) must match exactly. A track unit is
+# 1/16 in, several pixels at any dpi used here, so moved tracks still fail.
+PIXEL_TOLERANCE = 3.0
+COORDINATE_KEYS = ["xy", "paths"]
 
 
 def _annotated_tpp():
@@ -231,7 +237,16 @@ def test_track_geometry_matches_snapshot(case):
         for index, (got, want) in enumerate(
             zip(actual_ax["artists"], expected_ax["artists"])
         ):
-            assert got == want, f"axes {ax_index}, artist {index}"
+            where = f"axes {ax_index}, artist {index}"
+            assert got.keys() == want.keys(), where
+            for key in got:
+                if key in COORDINATE_KEYS:
+                    assert np.shape(got[key]) == np.shape(want[key]), f"{where}: {key}"
+                    np.testing.assert_allclose(
+                        got[key], want[key], rtol=0, atol=PIXEL_TOLERANCE, err_msg=where
+                    )
+                else:
+                    assert got[key] == want[key], f"{where}: {key}"
 
 
 def record_snapshot():

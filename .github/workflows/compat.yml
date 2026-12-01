@@ -1,0 +1,33 @@
+name: Dependency compatibility
+
+# Not a gate for pushes or releases. Checks that RNAvigate works with the oldest
+# dependency versions it declares and with the newest releases, so an upstream change
+# (or a minimum that is too low) is found within a month instead of by a user.
+on:
+  schedule:
+    - cron: "0 9 1 * *" # 09:00 UTC on the first of every month
+  workflow_dispatch:
+
+jobs:
+  compat:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # oldest direct dependencies on the oldest Python, then the newest on the
+          # oldest and newest Pythons (the newest releases can need a newer Python)
+          - {resolution: lowest-direct, python-version: "3.9"}
+          - {resolution: highest, python-version: "3.9"}
+          - {resolution: highest, python-version: "3.13"}
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+      - name: Install with ${{ matrix.resolution }} dependencies (ignoring uv.lock)
+        run: |
+          uv venv --python ${{ matrix.python-version }}
+          uv pip install -e ".[dev]" --resolution ${{ matrix.resolution }}
+          uv pip list
+      - name: Run tests
+        run: uv run --no-sync pytest --tb=short
