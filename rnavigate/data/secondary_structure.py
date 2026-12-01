@@ -161,7 +161,8 @@ class SecondaryStructure(data.Sequence):
 
     @property
     def pair_nts(self):
-        return self.data["Pair"].to_numpy()
+        # nullable Int32 becomes an object array in older pandas; a missing pair is 0
+        return self.data["Pair"].to_numpy(dtype=np.int64, na_value=0)
 
     @property
     def ycoordinates(self):

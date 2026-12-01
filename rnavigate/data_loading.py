@@ -203,10 +203,11 @@ def get_sequence(sequence, sample=None, default=None):
         raise ValueError("A sequence must be provided.")
     elif sequence is None:
         sequence = default
-    try:
-        sequence = sample.get_data(sequence)
-    except ValueError:
-        pass
+    if sample is not None:
+        try:
+            sequence = sample.get_data(sequence)
+        except ValueError:
+            pass
     if isinstance(sequence, data.Sequence):
         return sequence
     # a long sequence string is not a file name; checking it as one raises OSError

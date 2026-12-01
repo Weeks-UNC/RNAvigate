@@ -186,6 +186,8 @@ def plot_sequence_alignment(
     al1 = alignment.alignment1
     al2 = alignment.alignment2
     sequence_height = height / 3
+    # ticks outside the current limits would widen them; keep the plotted region
+    xlim = ax.get_xlim()
     top = offset + height
     plots.plot_sequence_track(ax, al1, transform, offset, sequence_height)
     plots.plot_sequence_track(
@@ -197,6 +199,7 @@ def plot_sequence_alignment(
         return ax.transData.inverted().transform(display_y)[1]
 
     set_nt_ticks(ax=ax, sequence=al1, region=(1, len(al1)), major=20, minor=5)
+    ax.set_xlim(xlim)
     ax.set_xlabel(labels[0], loc="left")
     ax.spines["bottom"].set(position=("data", to_data(offset)), visible=False)
     # an inset over the top row, placed through `transform` so its top edge stays on
@@ -205,11 +208,12 @@ def plot_sequence_alignment(
         [0, top - sequence_height, 1, sequence_height],
         transform=mp_transforms.blended_transform_factory(ax.transAxes, transform),
     )
-    ax2.set(xlim=ax.get_xlim(), yticks=[])
+    ax2.set(xlim=xlim, yticks=[])
     ax2.patch.set_visible(False)
     ax2.xaxis.tick_top()
     ax2.xaxis.set_label_position("top")
     set_nt_ticks(ax=ax2, sequence=al2, region=(1, len(al2)), major=20, minor=5)
+    ax2.set_xlim(xlim)
     ax2.set_xlabel(labels[1], loc="left")
 
     for spine in ["top", "bottom", "left", "right"]:
@@ -227,6 +231,7 @@ def plot_sequence_alignment(
                 ec="none",
                 transform=transform,
             )
+    ax.set_xlim(xlim)
 
 
 def get_arc_height(span: float, max_arc_height: float | None = None) -> float:

@@ -654,7 +654,7 @@ class Interactions(data.Data):
         ascending = self.metric not in ["Distance"]  # high distance is bad
         dataframe = self.data[["i", "j", self.metric]].copy()
         dataframe = dataframe.sort_values(
-            by=self.metric, ascending=ascending, na_position="first"
+            by=self.metric, ascending=ascending, na_position="first", kind="stable"
         )
         return dataframe
 
@@ -1192,7 +1192,7 @@ class RINGMaP(Interactions):
         columns = ["i", "j", self.metric]
         dataframe = self.data[columns + ["Sign"]].copy()
         dataframe[self.metric] = dataframe.eval(f"{self.metric} * Sign")
-        dataframe = dataframe.sort_values(by=self.metric, ascending=True)
+        dataframe = dataframe.sort_values(by=self.metric, ascending=True, kind="stable")
         return dataframe[columns]
 
 

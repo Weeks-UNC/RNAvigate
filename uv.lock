@@ -3965,7 +3965,7 @@ docs = [
 
 [package.metadata]
 requires-dist = [
-    { name = "biopython", specifier = ">=1.78" },
+    { name = "biopython", specifier = ">=1.80" },
     { name = "ipykernel", marker = "extra == 'docs'" },
     { name = "matplotlib", specifier = ">=3.8" },
     { name = "myst-parser", marker = "extra == 'docs'" },
