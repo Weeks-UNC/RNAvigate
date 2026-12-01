@@ -33,7 +33,6 @@ import matplotlib
 
 matplotlib.use("Agg")
 
-import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pytest  # noqa: E402
 
@@ -48,6 +47,10 @@ DECIMALS = 2
 # 1/16 in, several pixels at any dpi used here, so moved tracks still fail.
 PIXEL_TOLERANCE = 3.0
 COORDINATE_KEYS = ["xy", "paths"]
+# Matplotlib changed which class some calls return: axvspan/axhspan return a Polygon
+# before 3.9 and a Rectangle after, and fill_between returns a PolyCollection before
+# 3.10 and a FillBetweenPolyCollection after. The snapshot has the newer names.
+KIND_ALIASES = {"Polygon": "Rectangle", "PolyCollection": "FillBetweenPolyCollection"}
 
 
 def _annotated_tpp():
@@ -221,6 +224,12 @@ def _load_snapshot():
         return json.load(snapshot_file)
 
 
+def _extent(points):
+    """Lower-left and upper-right corners of a list of points."""
+    points = np.asarray(points)
+    return [points.min(axis=0).tolist(), points.max(axis=0).tolist()]
+
+
 @pytest.mark.parametrize("case", CASES)
 def test_track_geometry_matches_snapshot(case):
     expected = _load_snapshot()[case]
@@ -239,21 +248,18 @@ def test_track_geometry_matches_snapshot(case):
         ):
             where = f"axes {ax_index}, artist {index}"
             assert got.keys() == want.keys(), where
+            assert KIND_ALIASES.get(got["kind"], got["kind"]) == want["kind"], where
             for key in got:
+                if key == "kind":
+                    continue
                 if key in COORDINATE_KEYS:
-                    assert np.shape(got[key]) == np.shape(want[key]), f"{where}: {key}"
+                    got_xy, want_xy = got[key], want[key]
+                    if want["kind"] == "Rectangle":
+                        # Polygon and Rectangle list the corners in a different order
+                        got_xy, want_xy = _extent(got_xy), _extent(want_xy)
+                    assert np.shape(got_xy) == np.shape(want_xy), f"{where}: {key}"
                     np.testing.assert_allclose(
-                        got[key], want[key], rtol=0, atol=PIXEL_TOLERANCE, err_msg=where
+                        got_xy, want_xy, rtol=0, atol=PIXEL_TOLERANCE, err_msg=where
                     )
                 else:
                     assert got[key] == want[key], f"{where}: {key}"
-
-
-def record_snapshot():
-    """Draw every case and write its geometry to the snapshot file."""
-    geometry = {}
-    for name, make_plot in CASES.items():
-        geometry[name] = track_geometry(make_plot())
-        plt.close("all")
-    with gzip.open(SNAPSHOT, "wt") as snapshot_file:
-        json.dump(geometry, snapshot_file)

@@ -18,13 +18,6 @@
 
 ## Infrastructure & Packaging
 
-- [ ] Raise declared minimum dependency versions that the monthly `lowest-direct` job
-      (`.github/workflows/compat.yml`) shows do not work
-  <!-- On Python 3.9 with biopython 1.80 (already raised from 1.78), matplotlib 3.8.0,
-       pandas 1.4.4 and numpy 1.21.0: the track geometry snapshots differ in artist
-       kinds (matplotlib 3.8) and `test_pair_nts_dtype_is_numeric` gets an object dtype
-       (probably pandas 1.4). Find the lowest versions that pass in a clean environment
-       per combination, then raise the minimums in pyproject.toml. -->
 - [ ] Test and improve pytest code coverage.
 - [ ] Automate release pipeline
   - version bumping (bump2version or hatch version)
