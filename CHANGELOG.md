@@ -10,6 +10,7 @@
 - fixes wrong colors for classes stored as floats, such as protections and
   enhancements drawn the same color after alignment
 - fixes `SecondaryStructure.scale()` failing with integer drawing coordinates
+- fixes `set_figure_size()` on arc plots replacing y-limits set by the user
 
 
 ## 1.2.1 (December 1, 2026)
