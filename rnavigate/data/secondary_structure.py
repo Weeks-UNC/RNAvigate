@@ -1363,8 +1363,8 @@ class StructureCoordinates:
             x_dist = self.x[bp[0] - 1] - self.x[bp[1] - 1]
             bp_distances.append((y_dist**2 + x_dist**2) ** 0.5)
         scale_factor = np.median(bp_distances)
-        self.y *= median_bp_distance / scale_factor
-        self.x *= median_bp_distance / scale_factor
+        self.y = self.y * (median_bp_distance / scale_factor)
+        self.x = self.x * (median_bp_distance / scale_factor)
 
     def flip(self, horizontal=True):
         """Flip structure vertically or horizontally.

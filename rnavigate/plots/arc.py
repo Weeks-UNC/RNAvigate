@@ -79,7 +79,8 @@ class AP(plots.Plot):
         """Initialize AP object."""
         self.track_labels = track_labels
         self.max_arc_height = max_arc_height
-        self._arcs_ylim = None
+        # (top set by set_figure_size, top without the room it added for tracks)
+        self._stack_top = (None, None)
         if region == "all":
             self.nt_length = nt_length
             self.region = (1, nt_length)
@@ -283,10 +284,9 @@ class AP(plots.Plot):
             max_height, plots.get_arc_height(self.nt_length, self.max_arc_height)
         )
         mn, mx = self.region
-        self._arcs_ylim = (-height - 1, height + 1)
         ax.set(
             xlim=(mn - 0.5, mx + 0.5),
-            ylim=self._arcs_ylim,
+            ylim=(-height - 1, height + 1),
             yticks=[],
             axisbelow=False,
         )
@@ -358,10 +358,10 @@ class AP(plots.Plot):
         """
         stack_in = self._track_stack_in()
         label_in = self._track_label_width_in()
-        if self._arcs_ylim is None:
-            bottom, top = self.axes[0, 0].get_ylim()
-        else:
-            bottom, top = self._arcs_ylim
+        # size from the current limits, minus any track room added by the last call
+        bottom, top = self.axes[0, 0].get_ylim()
+        if top == self._stack_top[0]:
+            top = self._stack_top[1]
         if height_ax_in is None:
             arcs_in = (top - bottom) * height_ax_rel
         else:
@@ -371,9 +371,10 @@ class AP(plots.Plot):
                     f"height_ax_in must be greater than the track stack height "
                     f"({stack_in:g} in), got {height_ax_in}"
                 )
-        if self._arcs_ylim is not None:
+        if stack_in or self._stack_top[0] is not None:
             for ax in self.axes.flat:
                 ax.set_ylim(bottom, top + stack_in * (top - bottom) / arcs_in)
+            self._stack_top = (self.axes[0, 0].get_ylim()[1], top)
         super().set_figure_size(
             height_ax_rel=height_ax_rel,
             width_ax_rel=width_ax_rel,

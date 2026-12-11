@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.2.2 (Coming soon)
+
+### Fixes
+
+- **DeltaSHAPE significance calls change:** the Z-factor now multiplies the summed
+  standard errors of both samples by 1.96, not only the second sample's. Rerun any
+  analysis that used `DeltaSHAPE`.
+- fixes wrong colors for classes stored as floats, such as protections and
+  enhancements drawn the same color after alignment
+- fixes `SecondaryStructure.scale()` failing with integer drawing coordinates
+- fixes `set_figure_size()` on arc plots replacing y-limits set by the user
+- fixes `plot_options()` leaving out data keywords that are a default in the second
+  or later sample, and printing a placeholder under `plot_linreg`
+- fixes `plot_options()` not offering `plot_qc` for SHAPE-MaP profiles with log data
+
 ## 1.2.1 (December 1, 2026)
 
 Version 1.2.0 failed its release checks and was never published to PyPI, so 1.2.1

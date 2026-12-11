@@ -11,6 +11,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pytest
 
+import rnavigate as rnav
 from rnavigate import plots
 
 MAX_ARC_HEIGHTS = [None, 10, 50, 150]
@@ -150,3 +151,18 @@ def test_ap_ylim_follows_max_arc_height():
     assert semicircle.axes[0, 0].get_ylim() == (-301, 301)
     expected = plots.get_arc_height(1845, 150) + 1
     np.testing.assert_allclose(pill.axes[0, 0].get_ylim(), (-expected, expected))
+
+
+@pytest.mark.parametrize("tracks", [{}, {"profile": "shapemap"}], ids=["bare", "track"])
+def test_set_figure_size_keeps_user_ylim(rnasep_1, tracks):
+    structure = "ss_pdb" if "ss_pdb" in rnasep_1.data else "ss"
+    plot = rnav.plot_arcs([rnasep_1], sequence=structure, structure=structure, **tracks)
+    ax = plot.axes[0, 0]
+    ax.set_ylim(-60, 60)
+    plot.set_figure_size()
+    first = ax.get_ylim()
+    plot.set_figure_size()
+    assert ax.get_ylim() == pytest.approx(first)
+    assert first[0] == pytest.approx(-60)
+    assert 60 <= first[1] < 80
+    plt.close(plot.fig)

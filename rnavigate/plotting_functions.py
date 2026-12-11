@@ -58,7 +58,8 @@ def plot_options(samples):
         these_data_keywords = sample.print_data_keywords(return_dict=True)
         for key in data_keywords:
             data_keywords[key] = list(
-                set(data_keywords[key]) & set(these_data_keywords[key])
+                set(data_keywords[key])
+                & {keyword.split(" ")[0] for keyword in these_data_keywords[key]}
             )
     # SHAPEMaP profiles and those with log data (read length and muts/mol)
     shapemap = []
@@ -66,7 +67,7 @@ def plot_options(samples):
     for keyword in data_keywords["profiles"]:
         if all(isinstance(s.get_data(keyword), data.SHAPEMaP) for s in samples):
             shapemap.append(keyword)
-        if all(s.get_data(keyword).read_lengths is None for s in samples):
+        if all(s.get_data(keyword).read_lengths is not None for s in samples):
             shapemap_with_log.append(keyword)
     # SecondaryStructures which contain drawing coordinates
     ss_with_coords = []
@@ -131,7 +132,7 @@ Compatible plotting functions and keywords for these samples:"""
         )
         if len(samples) > 1:
             print(
-                """
+                f"""
     plot_linreg
         compatible profiles: {data_keywords["profiles"]}"""
             )

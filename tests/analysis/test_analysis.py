@@ -27,6 +27,14 @@ class TestDeltaSHAPE:
         )
         assert "deltashape" in result.data
 
+    def test_significance_ignores_sample_order(self, rnasep_1, rnasep_2):
+        forward = analysis.DeltaSHAPE(sample1=rnasep_1, sample2=rnasep_2)
+        reverse = analysis.DeltaSHAPE(sample1=rnasep_2, sample2=rnasep_1)
+        assert (
+            forward.data["deltashape"].data["Z_factor"].round(6).fillna(0)
+            == reverse.data["deltashape"].data["Z_factor"].round(6).fillna(0)
+        ).all()
+
 
 class TestSequenceChecker:
     def test_creates_checker(self, rnasep_1, rnasep_2):

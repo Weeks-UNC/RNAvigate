@@ -312,7 +312,7 @@ class DeltaSHAPEProfile(data.Profile):
         # STEP FOUR
         # calculate Z-factors from smoothed data and smoothed errs
         confidence_interval = self.data.eval(
-            f"Smooth_stderr_1 + Smooth_stderr_2 * {zf_coeff}"
+            f"(Smooth_stderr_1 + Smooth_stderr_2) * {zf_coeff}"
         )
         difference = self.data["Smooth_diff"].abs()
         self.data["Z_factor"] = 1 - (confidence_interval / difference)
