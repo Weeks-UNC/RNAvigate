@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.2 (Coming soon)
+
+### Fixes
+
+- **DeltaSHAPE significance calls change:** the Z-factor now multiplies the summed
+  standard errors of both samples by 1.96, not only the second sample's. Rerun any
+  analysis that used `DeltaSHAPE`.
+
+
 ## 1.2.1 (December 1, 2026)
 
 Version 1.2.0 failed its release checks and was never published to PyPI, so 1.2.1
