@@ -7,6 +7,8 @@
 - **DeltaSHAPE significance calls change:** the Z-factor now multiplies the summed
   standard errors of both samples by 1.96, not only the second sample's. Rerun any
   analysis that used `DeltaSHAPE`.
+- fixes wrong colors for classes stored as floats, such as protections and
+  enhancements drawn the same color after alignment
 
 
 ## 1.2.1 (December 1, 2026)

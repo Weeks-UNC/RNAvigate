@@ -91,6 +91,9 @@ class ScalarMappable(mpl.cm.ScalarMappable):
         list of strings
             A list of hex colors
         """
+        if self.rnav_norm == "none":
+            # NoNorm indexes the colormap with integers; floats are read as fractions
+            values = np.ma.masked_invalid(np.asarray(values, dtype=float)).astype(int)
         colors = super().to_rgba(x=values, alpha=alpha)
         return np.array([mpl.colors.to_hex(c, keep_alpha=True) for c in colors])
 
