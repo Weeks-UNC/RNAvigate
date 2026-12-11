@@ -9,6 +9,7 @@
   analysis that used `DeltaSHAPE`.
 - fixes wrong colors for classes stored as floats, such as protections and
   enhancements drawn the same color after alignment
+- fixes `SecondaryStructure.scale()` failing with integer drawing coordinates
 
 
 ## 1.2.1 (December 1, 2026)

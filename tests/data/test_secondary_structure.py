@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 
 from rnavigate import data
 
@@ -46,3 +47,20 @@ class TestSecondaryStructure:
         assert isinstance(colors, np.ndarray)
         assert isinstance(colormap, data.ScalarMappable)
         assert len(colors) == ss.length
+
+    def test_scale_with_integer_coordinates(self, tpp):
+        ss = tpp.data["ss"]
+        coordinates = data.StructureCoordinates(
+            x=ss.data["X_coordinate"].to_numpy().round().astype(int),
+            y=ss.data["Y_coordinate"].to_numpy().round().astype(int),
+            pairs=[(i, j) for i, j in enumerate(ss.pair_nts, start=1) if j > i],
+        )
+        coordinates.scale(median_bp_distance=2.5)
+        distances = [
+            np.hypot(
+                coordinates.x[i - 1] - coordinates.x[j - 1],
+                coordinates.y[i - 1] - coordinates.y[j - 1],
+            )
+            for i, j in coordinates.pairs
+        ]
+        assert np.median(distances) == pytest.approx(2.5)
