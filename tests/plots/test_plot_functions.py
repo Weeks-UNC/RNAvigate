@@ -237,3 +237,9 @@ def test_plot_alignment(rnasep_1, rnasep_2):
         data2=(rnasep_2, "ss_pdb"),
     )
     assert isinstance(result, plots.Alignment)
+
+
+def test_plot_options_lists_profiles_shared_by_samples(rnasep_1, rnasep_2, capsys):
+    rnav.plot_options([rnasep_1, rnasep_2])
+    printed = capsys.readouterr().out.split("plot_linreg")[1].splitlines()[1]
+    assert "shapemap" in printed

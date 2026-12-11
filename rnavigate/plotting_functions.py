@@ -58,7 +58,8 @@ def plot_options(samples):
         these_data_keywords = sample.print_data_keywords(return_dict=True)
         for key in data_keywords:
             data_keywords[key] = list(
-                set(data_keywords[key]) & set(these_data_keywords[key])
+                set(data_keywords[key])
+                & {keyword.split(" ")[0] for keyword in these_data_keywords[key]}
             )
     # SHAPEMaP profiles and those with log data (read length and muts/mol)
     shapemap = []
@@ -131,7 +132,7 @@ Compatible plotting functions and keywords for these samples:"""
         )
         if len(samples) > 1:
             print(
-                """
+                f"""
     plot_linreg
         compatible profiles: {data_keywords["profiles"]}"""
             )

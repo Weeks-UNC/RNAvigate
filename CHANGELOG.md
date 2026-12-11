@@ -11,6 +11,8 @@
   enhancements drawn the same color after alignment
 - fixes `SecondaryStructure.scale()` failing with integer drawing coordinates
 - fixes `set_figure_size()` on arc plots replacing y-limits set by the user
+- fixes `plot_options()` leaving out data keywords that are a default in the second
+  or later sample, and printing a placeholder under `plot_linreg`
 
 
 ## 1.2.1 (December 1, 2026)
