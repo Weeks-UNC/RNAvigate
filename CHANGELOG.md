@@ -13,7 +13,7 @@
 - fixes `set_figure_size()` on arc plots replacing y-limits set by the user
 - fixes `plot_options()` leaving out data keywords that are a default in the second
   or later sample, and printing a placeholder under `plot_linreg`
-
+- fixes `plot_options()` not offering `plot_qc` for SHAPE-MaP profiles with log data
 
 ## 1.2.1 (December 1, 2026)
 

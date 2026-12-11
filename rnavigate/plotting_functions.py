@@ -67,7 +67,7 @@ def plot_options(samples):
     for keyword in data_keywords["profiles"]:
         if all(isinstance(s.get_data(keyword), data.SHAPEMaP) for s in samples):
             shapemap.append(keyword)
-        if all(s.get_data(keyword).read_lengths is None for s in samples):
+        if all(s.get_data(keyword).read_lengths is not None for s in samples):
             shapemap_with_log.append(keyword)
     # SecondaryStructures which contain drawing coordinates
     ss_with_coords = []

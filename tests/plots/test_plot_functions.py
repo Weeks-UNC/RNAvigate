@@ -243,3 +243,9 @@ def test_plot_options_lists_profiles_shared_by_samples(rnasep_1, rnasep_2, capsy
     rnav.plot_options([rnasep_1, rnasep_2])
     printed = capsys.readouterr().out.split("plot_linreg")[1].splitlines()[1]
     assert "shapemap" in printed
+
+
+def test_plot_options_offers_plot_qc_for_log_data(rnasep_1, capsys):
+    rnav.plot_options(rnasep_1)
+    section = capsys.readouterr().out.split("plot_qc")[1].split("plot_shapemapper")[0]
+    assert "with log data): ['shapemap']" in section
