@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.2 (Coming soon)
+## 1.2.2 (December 11, 2026)
 
 ### Fixes
 
